@@ -2,13 +2,13 @@
 
 ## 1. Purpose and Scope
 
-This document is the Single Source of Truth for the perfume made-to-order commerce platform. It defines the target Laravel 11 architecture, database schema, Eloquent model contracts, business services, delivery rules, localization rules, admin responsibilities, and frontend integration boundaries.
+This document is the Single Source of Truth for the perfume made-to-order commerce platform. It defines the target Laravel 13 architecture, database schema, Eloquent model contracts, business services, delivery rules, localization rules, admin responsibilities, and frontend integration boundaries.
 
 The system does not keep stock for finished perfumes. Perfumes are compounded only after an order is placed. Inventory is tracked at the physical packaging level, primarily through empty bottle variants and optionally through sample vial stock for discovery sets.
 
 ## 2. Technology Baseline
 
-- Backend: Laravel 11, PHP 8.3.
+- Backend: Laravel 13, PHP 8.3. The current project dependency is `laravel/framework:^13.8`, with `composer.lock` resolving Laravel Framework `v13.16.1`.
 - Frontend: Inertia.js with Vue.js 3 Composition API.
 - Rendering: Inertia SSR enabled through the Laravel/Vite SSR entrypoint.
 - Admin panel: Laravel Filament v3.
