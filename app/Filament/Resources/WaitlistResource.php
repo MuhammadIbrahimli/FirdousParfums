@@ -7,6 +7,7 @@ use App\Filament\Support\AdminOptions;
 use App\Filament\Support\TranslatableFields;
 use App\Models\Waitlist;
 use Filament\Forms\Form;
+use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -118,7 +119,7 @@ class WaitlistResource extends Resource
     }
 
     /**
-     * @return array<string, \Filament\Resources\Pages\PageRegistration>
+     * @return array<string, PageRegistration>
      */
     public static function getPages(): array
     {

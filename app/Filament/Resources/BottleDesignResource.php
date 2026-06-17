@@ -8,6 +8,7 @@ use App\Filament\Support\TranslatableFields;
 use App\Models\BottleDesign;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Form;
+use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -94,7 +95,7 @@ class BottleDesignResource extends Resource
     }
 
     /**
-     * @return array<string, \Filament\Resources\Pages\PageRegistration>
+     * @return array<string, PageRegistration>
      */
     public static function getPages(): array
     {

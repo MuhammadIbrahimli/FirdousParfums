@@ -60,7 +60,7 @@ class AdminOptions
         return self::options(WaitlistStatus::cases());
     }
 
-    public static function orderStatusColor(OrderStatus | string | null $status): string
+    public static function orderStatusColor(OrderStatus|string|null $status): string
     {
         $value = $status instanceof OrderStatus ? $status->value : $status;
 
@@ -76,7 +76,7 @@ class AdminOptions
         };
     }
 
-    public static function paymentStatusColor(PaymentStatus | string | null $status): string
+    public static function paymentStatusColor(PaymentStatus|string|null $status): string
     {
         $value = $status instanceof PaymentStatus ? $status->value : $status;
 
