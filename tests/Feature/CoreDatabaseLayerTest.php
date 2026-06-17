@@ -155,7 +155,7 @@ class CoreDatabaseLayerTest extends TestCase
     {
         [$product, $variant] = $this->createProductAndVariant('2.35', 30, '8.50');
 
-        $service = new PerfumePricingService();
+        $service = new PerfumePricingService;
 
         $this->assertSame('79.00', $service->calculateUnitPrice($product->id, $variant->id));
         $this->assertSame([
