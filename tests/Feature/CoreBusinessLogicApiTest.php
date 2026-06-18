@@ -112,7 +112,7 @@ class CoreBusinessLogicApiTest extends TestCase
 
         $order = Order::query()->firstOrFail();
 
-        $this->assertMatchesRegularExpression('/^PERF-\d{4}-\d{5}$/', $order->order_number);
+        $this->assertMatchesRegularExpression('/^FIRDOUS-\d{4}-\d{5}$/', $order->order_number);
         $this->assertSame('34.00', $order->total_price);
         $this->assertSame(1, $variant->refresh()->stock);
     }
@@ -221,7 +221,7 @@ class CoreBusinessLogicApiTest extends TestCase
     private function createOrder(string $date, string $slot, OrderStatus $status): Order
     {
         return Order::query()->create([
-            'order_number' => sprintf('PERF-2030-%05d', Order::query()->count() + 1),
+            'order_number' => sprintf('FIRDOUS-2030-%05d', Order::query()->count() + 1),
             'customer_name' => 'Existing Customer',
             'customer_phone' => '+994501111111',
             'delivery_method' => DeliveryMethod::SumgayitCourier,

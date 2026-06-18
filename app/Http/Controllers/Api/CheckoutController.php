@@ -345,7 +345,7 @@ class CheckoutController extends Controller
 
     private function generateOrderNumber(): string
     {
-        return sprintf('PERF-%s-%05d', now()->format('Y'), random_int(0, 99999));
+        return sprintf('FIRDOUS-%s-%05d', now()->format('Y'), random_int(0, 99999));
     }
 
     private function isOrderNumberCollision(QueryException $exception): bool

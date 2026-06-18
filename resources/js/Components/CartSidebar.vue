@@ -72,7 +72,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                             {{ t('Cart') }}
                         </p>
                         <h2 class="mt-3 text-4xl font-light tracking-[-0.06em] text-stone-950">
-                            Your atelier edit.
+                            Your Firdous Parfums edit.
                         </h2>
                     </div>
                     <button

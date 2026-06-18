@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#faf7f0">
 
-        <title inertia>{{ config('app.name', 'Handmade Perfume Portfolio') }}</title>
+        <title inertia>{{ config('app.name', 'Firdous Parfums') }}</title>
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @inertiaHead

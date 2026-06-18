@@ -452,7 +452,7 @@ const submitOrder = async () => {
                                 <span class="text-xs font-semibold uppercase tracking-[0.22em] text-stone-500">Available Time Slots</span>
                                 <div class="mt-3 min-h-16 rounded-[1.35rem] border border-stone-950/10 bg-white/50 p-3">
                                     <p v-if="slotLoading" class="px-2 py-3 text-sm text-stone-500">
-                                        Checking atelier capacity...
+                                        Checking Firdous Parfums capacity...
                                     </p>
                                     <p v-else-if="slotError" class="px-2 py-3 text-sm text-rose-600">
                                         {{ slotError }}

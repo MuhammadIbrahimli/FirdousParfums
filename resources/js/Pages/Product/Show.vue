@@ -185,7 +185,7 @@ const requestStock = () => {
                         </transition>
 
                         <div class="absolute left-6 top-6 rounded-full border border-white/70 bg-white/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-stone-600 backdrop-blur">
-                            {{ localize(selectedDesign?.name) || 'Atelier' }}
+                            {{ localize(selectedDesign?.name) || 'Firdous Parfums' }}
                         </div>
                     </div>
                 </div>

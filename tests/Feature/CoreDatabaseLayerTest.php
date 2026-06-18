@@ -102,7 +102,7 @@ class CoreDatabaseLayerTest extends TestCase
         [$product, $variant] = $this->createProductAndVariant();
 
         $order = Order::query()->create([
-            'order_number' => 'PERF-2026-0001',
+            'order_number' => 'FIRDOUS-2026-00001',
             'customer_name' => 'Aysel Aliyeva',
             'customer_phone' => '+994501234567',
             'customer_email' => 'aysel@example.test',
