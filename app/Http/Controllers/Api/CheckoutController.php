@@ -23,6 +23,29 @@ use InvalidArgumentException;
 
 class CheckoutController extends Controller
 {
+    public function slots(Request $request, DeliveryService $deliveryService): JsonResponse
+    {
+        $validated = $request->validate([
+            'delivery_method' => ['required', Rule::in(array_map(
+                static fn (DeliveryMethod $method): string => $method->value,
+                DeliveryMethod::cases(),
+            ))],
+            'delivery_date' => ['required', 'date', 'after_or_equal:today'],
+        ]);
+
+        return response()->json([
+            'data' => [
+                'delivery_method' => $validated['delivery_method'],
+                'delivery_date' => $validated['delivery_date'],
+                'delivery_cost' => $deliveryService->getDeliveryCost($validated['delivery_method']),
+                'slots' => $deliveryService->getAvailableSlots(
+                    $validated['delivery_date'],
+                    $validated['delivery_method'],
+                ),
+            ],
+        ]);
+    }
+
     public function store(
         Request $request,
         DeliveryService $deliveryService,

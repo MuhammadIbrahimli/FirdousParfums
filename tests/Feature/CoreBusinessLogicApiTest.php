@@ -39,6 +39,25 @@ class CoreBusinessLogicApiTest extends TestCase
         $this->assertSame('3.00', $postalSlots[0]['cost']);
     }
 
+    public function test_checkout_slots_endpoint_returns_cost_and_capacity_states(): void
+    {
+        $date = '2030-01-07';
+
+        $this->createOrder($date, '06:00-10:00', OrderStatus::New);
+        $this->createOrder($date, '06:00-10:00', OrderStatus::Confirmed);
+
+        $response = $this->getJson('/api/checkout/slots?delivery_method='.DeliveryMethod::SumgayitCourier->value.'&delivery_date='.$date);
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('data.delivery_method', DeliveryMethod::SumgayitCourier->value)
+            ->assertJsonPath('data.delivery_cost', '0.00')
+            ->assertJsonPath('data.slots.0.slot', '06:00-10:00')
+            ->assertJsonPath('data.slots.0.available', false)
+            ->assertJsonPath('data.slots.0.orders_count', 2)
+            ->assertJsonPath('data.slots.0.capacity', DeliveryService::MAX_ORDERS_PER_SLOT);
+    }
+
     public function test_quiz_endpoint_returns_active_products_ranked_by_tag_intersection(): void
     {
         [$design, $variant] = $this->createBottleDesignAndVariant('5.00', 10, 5);
