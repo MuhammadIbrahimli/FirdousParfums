@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('order_items', function (Blueprint $table): void {
             $table->bigIncrements('id');
             $table->foreignId('order_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('product_id')->constrained()->restrictOnDelete();
-            $table->foreignId('bottle_variant_id')->constrained()->restrictOnDelete();
+            $table->foreignId('product_id')->nullable()->constrained()->restrictOnDelete();
+            $table->foreignId('bottle_variant_id')->nullable()->constrained()->restrictOnDelete();
             $table->unsignedInteger('quantity')->default(1);
             $table->decimal('price_at_purchase', 8, 2);
             $table->json('configuration_snapshot');
