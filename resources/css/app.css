@@ -2,8 +2,54 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../js/**/*.vue';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        background: #faf7f0;
+    }
+
+    body {
+        min-height: 100vh;
+        background:
+            radial-gradient(circle at top left, rgba(255, 255, 255, 0.96), transparent 36rem),
+            linear-gradient(135deg, #faf7f0 0%, #f2ede3 46%, #fffaf2 100%);
+        color: #1f1b16;
+        text-rendering: geometricPrecision;
+    }
+
+    ::selection {
+        background: #1f1b16;
+        color: #fffaf2;
+    }
+}
+
+@layer components {
+    .page-fade-enter-active,
+    .page-fade-leave-active {
+        transition: opacity 420ms ease, transform 420ms ease;
+    }
+
+    .page-fade-enter-from,
+    .page-fade-leave-to {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    .soft-fade-enter-active,
+    .soft-fade-leave-active {
+        transition: opacity 260ms ease, transform 260ms ease;
+    }
+
+    .soft-fade-enter-from,
+    .soft-fade-leave-to {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
 }
