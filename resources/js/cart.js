@@ -2,6 +2,7 @@ import { computed, readonly, ref } from 'vue';
 
 const storageKey = 'atelier_cart_items';
 const items = ref(readItems());
+const isOpen = ref(false);
 
 function readItems() {
     if (typeof window === 'undefined') {
@@ -45,7 +46,10 @@ if (typeof window !== 'undefined') {
 }
 
 export function useCart() {
-    const count = computed(() => items.value.length);
+    const parseMoney = (amount) => Number.parseFloat(String(amount ?? '0').replace(',', '.')) || 0;
+    const itemUnitPrice = (item) => parseMoney(item.type === 'discovery_set' ? item.flat_price : item.displayed_unit_price);
+    const count = computed(() => items.value.reduce((total, item) => total + (Number(item.quantity) || 1), 0));
+    const subtotal = computed(() => items.value.reduce((total, item) => total + (itemUnitPrice(item) * (Number(item.quantity) || 1)), 0));
 
     const addItem = (item) => {
         items.value = [
@@ -60,6 +64,16 @@ export function useCart() {
         persist();
     };
 
+    const updateQuantity = (cartId, quantity) => {
+        const nextQuantity = Math.max(1, Number(quantity) || 1);
+
+        items.value = items.value.map((item) => item.cart_id === cartId
+            ? { ...item, quantity: nextQuantity }
+            : item);
+
+        persist();
+    };
+
     const removeItem = (cartId) => {
         items.value = items.value.filter((item) => item.cart_id !== cartId);
         persist();
@@ -70,11 +84,47 @@ export function useCart() {
         persist();
     };
 
+    const open = () => {
+        isOpen.value = true;
+    };
+
+    const close = () => {
+        isOpen.value = false;
+    };
+
+    const toggle = () => {
+        isOpen.value = !isOpen.value;
+    };
+
+    const checkoutItems = computed(() => items.value.map((item) => {
+        if (item.type === 'discovery_set') {
+            return {
+                type: 'discovery_set',
+                product_ids: item.product_ids ?? [],
+                quantity: Number(item.quantity) || 1,
+            };
+        }
+
+        return {
+            type: 'perfume',
+            product_id: item.product_id,
+            bottle_variant_id: item.bottle_variant_id,
+            quantity: Number(item.quantity) || 1,
+        };
+    }));
+
     return {
         items: readonly(items),
+        isOpen: readonly(isOpen),
         count,
+        subtotal,
+        checkoutItems,
         addItem,
+        updateQuantity,
         removeItem,
         clear,
+        open,
+        close,
+        toggle,
     };
 }

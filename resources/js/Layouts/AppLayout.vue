@@ -1,6 +1,7 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import CartSidebar from '../Components/CartSidebar.vue';
 import { useCart } from '../cart';
 
 const page = usePage();
@@ -101,15 +102,16 @@ const switchLocale = (locale) => {
                         </transition>
                     </div>
 
-                    <Link
-                        href="/cart"
+                    <button
+                        type="button"
                         class="group relative inline-flex items-center gap-2 rounded-full bg-stone-950 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-[0_18px_45px_rgba(31,27,22,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-stone-800"
+                        @click="cart.open"
                     >
                         {{ t('Cart') }}
                         <span class="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full border border-white bg-amber-100 px-1.5 text-[0.65rem] font-bold text-stone-950">
                             {{ cartCount }}
                         </span>
-                    </Link>
+                    </button>
                 </div>
             </div>
         </header>
@@ -169,5 +171,7 @@ const switchLocale = (locale) => {
                 </div>
             </div>
         </footer>
+
+        <CartSidebar />
     </div>
 </template>
