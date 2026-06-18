@@ -1,15 +1,17 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { useCart } from '../cart';
 
 const page = usePage();
 const languageOpen = ref(false);
+const cart = useCart();
 
 const i18n = computed(() => page.props.i18n ?? {});
 const translations = computed(() => i18n.value.translations ?? {});
 const currentLocale = computed(() => i18n.value.locale ?? 'az');
 const supportedLocales = computed(() => i18n.value.supportedLocales ?? ['az', 'ru', 'en']);
-const cartCount = computed(() => page.props.cart?.count ?? 0);
+const cartCount = computed(() => cart.count.value || page.props.cart?.count || 0);
 
 const t = (key) => translations.value[key] ?? key;
 
