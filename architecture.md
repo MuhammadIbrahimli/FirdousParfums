@@ -1,5 +1,9 @@
 # Architecture Specification
 
+Project Name: Firdous Parfums
+
+Brand Aesthetic Notes: Firdous Parfums - Luxury Minimalist, Made-to-Order Perfumery
+
 ## 1. Purpose and Scope
 
 This document is the Single Source of Truth for the perfume made-to-order commerce platform. It defines the target Laravel 13 architecture, database schema, Eloquent model contracts, business services, delivery rules, localization rules, admin responsibilities, and frontend integration boundaries.
@@ -184,7 +188,7 @@ Customer order header and delivery/payment aggregate.
 | Column | Type | Null | Default | Constraints | Description |
 | --- | --- | --- | --- | --- | --- |
 | `id` | `bigIncrements` | no | auto | primary key | Order identifier. |
-| `order_number` | `string(32)` | no | none | unique | Human-facing number, e.g. `PERF-2026-XXXX`. |
+| `order_number` | `string(32)` | no | none | unique | Human-facing number, e.g. `FIRDOUS-2026-XXXXX`. |
 | `customer_name` | `string(255)` | no | none | none | Customer full name. |
 | `customer_phone` | `string(32)` | no | none | indexed | Customer phone in normalized display format. |
 | `customer_email` | `string(255)` | yes | `null` | indexed nullable | Customer email. |
@@ -208,7 +212,7 @@ Recommended composite indexes:
 
 Order number generation:
 
-- Format: `PERF-{YYYY}-{sequence}`.
+- Format: `FIRDOUS-{YYYY}-{sequence}`.
 - `sequence` should be a zero-padded, collision-safe numeric or random segment.
 - Generation must run inside a retry loop on unique constraint violation.
 

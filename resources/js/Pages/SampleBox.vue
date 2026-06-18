@@ -107,7 +107,7 @@ const addBoxToCart = () => {
                         <div class="absolute inset-x-10 top-8 h-24 rounded-full bg-amber-100/15 blur-3xl" />
                         <div class="relative rounded-[2rem] border border-amber-100/20 bg-gradient-to-br from-stone-900 to-stone-950 p-5 shadow-[inset_0_1px_30px_rgba(255,255,255,0.06)]">
                             <div class="mb-5 flex items-center justify-between text-xs font-semibold uppercase tracking-[0.28em] text-stone-400">
-                                <span>Atelier</span>
+                                <span>Firdous Parfums</span>
                                 <span>{{ selectedSamples.length }}/5</span>
                             </div>
 

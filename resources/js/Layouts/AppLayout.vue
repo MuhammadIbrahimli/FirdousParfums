@@ -50,12 +50,12 @@ const switchLocale = (locale) => {
 
         <header class="fixed inset-x-0 top-0 z-50 border-b border-white/50 bg-[#faf7f0]/70 shadow-[0_18px_70px_rgba(31,27,22,0.08)] backdrop-blur-2xl">
             <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8 lg:px-10">
-                <Link href="/" class="group inline-flex items-center gap-3" aria-label="Handmade Perfume Portfolio">
+                <Link href="/" class="group inline-flex items-center gap-3" aria-label="Firdous Parfums">
                     <span class="flex h-9 w-9 items-center justify-center rounded-full border border-stone-950/10 bg-white/60 text-xs font-semibold tracking-[0.28em] text-stone-950 transition duration-300 group-hover:border-stone-950/30">
-                        HP
+                        FP
                     </span>
                     <span class="hidden text-xs font-semibold uppercase tracking-[0.34em] text-stone-950 sm:block">
-                        Atelier
+                        Firdous Parfums
                     </span>
                 </Link>
 
@@ -126,10 +126,10 @@ const switchLocale = (locale) => {
             <div class="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 md:grid-cols-3 lg:px-10">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.34em] text-stone-400">
-                        {{ t('Handmade Perfume Portfolio') }}
+                        {{ t('Firdous Parfums') }}
                     </p>
                     <p class="mt-5 max-w-sm text-2xl font-light leading-tight text-white">
-                        Fresh oil perfume, blended only after the order is placed.
+                        Luxury minimalist perfume, blended only after the order is placed.
                     </p>
                 </div>
 
@@ -164,7 +164,7 @@ const switchLocale = (locale) => {
                         <a href="https://wa.me/" class="rounded-full border border-white/15 px-5 py-3 text-xs font-semibold uppercase tracking-[0.22em] text-stone-200 transition duration-300 hover:border-white hover:text-white">
                             WhatsApp
                         </a>
-                        <a href="mailto:atelier@example.com" class="rounded-full border border-white/15 px-5 py-3 text-xs font-semibold uppercase tracking-[0.22em] text-stone-200 transition duration-300 hover:border-white hover:text-white">
+                        <a href="mailto:contact@firdousparfums.com" class="rounded-full border border-white/15 px-5 py-3 text-xs font-semibold uppercase tracking-[0.22em] text-stone-200 transition duration-300 hover:border-white hover:text-white">
                             Email
                         </a>
                     </div>

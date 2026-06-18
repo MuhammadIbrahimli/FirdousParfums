@@ -48,20 +48,20 @@ const craftsmanshipItems = [
 </script>
 
 <template>
-    <Head title="Handmade Perfume Portfolio" />
+    <Head title="Firdous Parfums" />
 
     <AppLayout>
         <section class="relative mx-auto max-w-7xl px-5 pb-20 pt-12 sm:px-8 lg:px-10 lg:pb-28">
             <div class="grid items-end gap-12 lg:grid-cols-[1.1fr_0.9fr]">
                 <div>
                     <p class="mb-7 inline-flex rounded-full border border-stone-950/10 bg-white/60 px-5 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-stone-600 shadow-sm backdrop-blur">
-                        {{ t('Handmade Perfume Portfolio') }}
+                        {{ t('Firdous Parfums') }}
                     </p>
                     <h1 class="max-w-5xl text-6xl font-light tracking-[-0.08em] text-stone-950 sm:text-7xl lg:text-8xl">
-                        Custom oil-based haute perfumery, made fresh in Azerbaijan.
+                        Firdous Parfums creates custom oil-based haute perfumery, made fresh in Azerbaijan.
                     </h1>
                     <p class="mt-8 max-w-2xl text-lg font-light leading-8 text-stone-600 sm:text-xl">
-                        A quiet portfolio of intimate perfume formulas, blended by hand only after your order. Choose the composition, select the bottle, and receive a scent made for the exact moment you wear it.
+                        A luxury minimalist collection of intimate perfume formulas, blended by hand only after your order. Choose the composition, select the bottle, and receive a scent made for the exact moment you wear it.
                     </p>
                     <div class="mt-10 flex flex-col gap-4 sm:flex-row">
                         <Link
@@ -83,7 +83,7 @@ const craftsmanshipItems = [
                     <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_16%,rgba(255,255,255,0.95),transparent_38%),linear-gradient(145deg,rgba(120,113,108,0.08),rgba(245,158,11,0.10))]" />
                     <div class="relative flex h-full min-h-[29rem] flex-col justify-between rounded-[2rem] border border-stone-950/10 bg-[#faf7f0]/55 p-8">
                         <div class="flex justify-between text-xs font-semibold uppercase tracking-[0.28em] text-stone-500">
-                            <span>Oil parfum</span>
+                            <span>Firdous Parfums</span>
                             <span>AZN</span>
                         </div>
                         <div class="mx-auto flex h-72 w-40 items-end justify-center">
@@ -94,7 +94,7 @@ const craftsmanshipItems = [
                             </div>
                         </div>
                         <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.34em] text-stone-500">Made to order</p>
+                            <p class="text-xs font-semibold uppercase tracking-[0.34em] text-stone-500">Made-to-order perfumery</p>
                             <p class="mt-3 text-3xl font-light leading-tight text-stone-950">
                                 No stock perfume. Only fresh composition.
                             </p>
@@ -111,7 +111,7 @@ const craftsmanshipItems = [
                         {{ t('Catalog') }}
                     </p>
                     <h2 class="mt-4 max-w-3xl text-4xl font-light tracking-[-0.04em] text-stone-950 sm:text-6xl">
-                        Perfume portfolio for quiet, personal signatures.
+                        Firdous Parfums catalog for quiet, personal signatures.
                     </h2>
                 </div>
                 <Link href="/discovery-set" class="text-sm font-semibold uppercase tracking-[0.24em] text-stone-600 transition duration-300 hover:text-stone-950">
@@ -181,9 +181,9 @@ const craftsmanshipItems = [
             </div>
 
             <div v-else class="rounded-[2rem] border border-dashed border-stone-950/15 bg-white/45 p-10 text-center backdrop-blur">
-                <p class="text-xs font-semibold uppercase tracking-[0.3em] text-stone-500">Private portfolio</p>
+                <p class="text-xs font-semibold uppercase tracking-[0.3em] text-stone-500">Private Firdous catalog</p>
                 <p class="mx-auto mt-4 max-w-2xl text-2xl font-light text-stone-800">
-                    The public catalog appears here as soon as active perfume formulas are published in the atelier admin.
+                    The public catalog appears here as soon as active perfume formulas are published in the Firdous Parfums admin.
                 </p>
             </div>
         </section>

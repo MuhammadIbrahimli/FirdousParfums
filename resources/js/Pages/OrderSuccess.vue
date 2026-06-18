@@ -59,7 +59,7 @@ const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)
                         </div>
 
                         <Link href="/" class="mt-8 inline-flex text-xs font-semibold uppercase tracking-[0.24em] text-stone-400 transition duration-300 hover:text-white">
-                            Back to Atelier
+                            Back to Firdous Parfums
                         </Link>
                     </div>
                 </div>

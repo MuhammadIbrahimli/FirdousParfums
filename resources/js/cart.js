@@ -1,6 +1,6 @@
 import { computed, readonly, ref } from 'vue';
 
-const storageKey = 'atelier_cart_items';
+const storageKey = 'firdous_cart_items';
 const items = ref(readItems());
 const isOpen = ref(false);
 
@@ -24,7 +24,7 @@ function persist() {
     }
 
     window.localStorage.setItem(storageKey, JSON.stringify(items.value));
-    window.dispatchEvent(new CustomEvent('atelier-cart:changed', {
+    window.dispatchEvent(new CustomEvent('firdous-cart:changed', {
         detail: { count: items.value.length },
     }));
 }
@@ -40,7 +40,7 @@ if (typeof window !== 'undefined') {
         }
     });
 
-    window.addEventListener('atelier-cart:changed', () => {
+    window.addEventListener('firdous-cart:changed', () => {
         items.value = readItems();
     });
 }
