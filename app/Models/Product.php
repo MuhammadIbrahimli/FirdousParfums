@@ -14,6 +14,8 @@ use Spatie\Translatable\HasTranslations;
 #[Fillable(['title', 'slug', 'description', 'oil_price_per_ml', 'is_active', 'tags'])]
 class Product extends Model
 {
+    public const MAX_IMAGES = 5;
+
     use HasTranslations;
 
     /** @var array<int, string> */
@@ -63,6 +65,14 @@ class Product extends Model
     public function baseNotes(): BelongsToMany
     {
         return $this->notes()->wherePivot('type', NoteType::Base->value);
+    }
+
+    /**
+     * @return BelongsToMany<Category, $this>
+     */
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class);
     }
 
     /**

@@ -8,10 +8,16 @@ use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class ItemsRelationManager extends RelationManager
 {
     protected static string $relationship = 'items';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Order items');
+    }
 
     public function form(Form $form): Form
     {

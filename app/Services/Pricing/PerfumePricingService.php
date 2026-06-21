@@ -25,13 +25,11 @@ class PerfumePricingService
     public function calculateBreakdown(Product $product, BottleVariant $bottleVariant): array
     {
         $oilComponent = $this->parseDecimalToMinorUnits($product->oil_price_per_ml) * $bottleVariant->volume_ml;
-        $bottleComponent = $this->parseDecimalToMinorUnits($bottleVariant->bottle_price);
-        $unitPrice = $oilComponent + $bottleComponent;
 
         return [
             'oil_component' => $this->formatMinorUnits($oilComponent),
-            'bottle_component' => $this->formatMinorUnits($bottleComponent),
-            'unit_price' => $this->formatMinorUnits($unitPrice),
+            'bottle_component' => '0.00',
+            'unit_price' => $this->formatMinorUnits($oilComponent),
             'currency' => 'AZN',
         ];
     }

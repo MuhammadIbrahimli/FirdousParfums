@@ -1,6 +1,8 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
+import { useI18n } from '../useI18n';
 
 const props = defineProps({
     orderNumber: {
@@ -9,14 +11,21 @@ const props = defineProps({
     },
 });
 
-const reassuranceMessage = encodeURIComponent(`Salam, my order number is ${props.orderNumber || 'pending'}. Could you confirm the delivery details?`);
-const currentUrl = typeof window === 'undefined' ? '' : window.location.href;
-const whatsappUrl = `https://wa.me/?text=${reassuranceMessage}`;
-const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${reassuranceMessage}`;
+const { t, tu, upper } = useI18n();
+const contact = computed(() => usePage().props.contact ?? {});
+
+const reassuranceMessage = computed(() => encodeURIComponent(
+    t('Salam, my order number is :order. Could you confirm the delivery details?', {
+        order: props.orderNumber || 'pending',
+    }),
+));
+
+const whatsappUrl = computed(() => `https://wa.me/${contact.value.whatsappNumber}?text=${reassuranceMessage.value}`);
+const telegramUrl = computed(() => `https://t.me/${contact.value.telegramUsername}?text=${reassuranceMessage.value}`);
 </script>
 
 <template>
-    <Head title="Order Confirmed" />
+    <Head :title="t('Order Confirmed')" />
 
     <AppLayout>
         <section class="mx-auto max-w-5xl px-5 pb-24 pt-14 sm:px-8 lg:px-10">
@@ -25,21 +34,21 @@ const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)
                     <div class="absolute inset-x-10 top-0 h-40 rounded-full bg-amber-100/15 blur-3xl" />
                     <div class="relative">
                         <p class="text-xs font-semibold uppercase tracking-[0.36em] text-stone-400">
-                            Order Received
+                            {{ tu('Order Received') }}
                         </p>
                         <h1 class="mt-5 max-w-3xl text-5xl font-light tracking-[-0.07em] sm:text-7xl">
-                            Your perfume enters production.
+                            {{ t('Your perfume enters production.') }}
                         </h1>
                         <p class="mt-6 max-w-2xl text-lg font-light leading-8 text-stone-300">
-                            We saved the selected scent configuration, delivery method, and capacity-confirmed slot.
+                            {{ t('We saved the selected scent configuration, delivery method, and capacity-confirmed slot.') }}
                         </p>
 
                         <div class="mt-10 rounded-[2rem] border border-white/10 bg-white/[0.06] p-6">
                             <p class="text-xs font-semibold uppercase tracking-[0.3em] text-stone-400">
-                                Order Number
+                                {{ tu('Order Number') }}
                             </p>
                             <p class="mt-3 text-4xl font-light tracking-[-0.04em] text-white">
-                                {{ orderNumber || 'Confirmation pending' }}
+                                {{ orderNumber || t('Confirmation pending') }}
                             </p>
                         </div>
 
@@ -48,18 +57,18 @@ const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)
                                 :href="whatsappUrl"
                                 class="inline-flex items-center justify-center rounded-full bg-white px-7 py-4 text-sm font-semibold uppercase tracking-[0.24em] text-stone-950 transition duration-300 hover:-translate-y-0.5 hover:bg-amber-50"
                             >
-                                WhatsApp
+                                {{ tu('WhatsApp') }}
                             </a>
                             <a
                                 :href="telegramUrl"
                                 class="inline-flex items-center justify-center rounded-full border border-white/15 px-7 py-4 text-sm font-semibold uppercase tracking-[0.24em] text-white transition duration-300 hover:-translate-y-0.5 hover:border-white"
                             >
-                                Telegram
+                                {{ tu('Telegram') }}
                             </a>
                         </div>
 
                         <Link href="/" class="mt-8 inline-flex text-xs font-semibold uppercase tracking-[0.24em] text-stone-400 transition duration-300 hover:text-white">
-                            Back to Firdous Parfums
+                            {{ tu('Back to Firdous Parfums') }}
                         </Link>
                     </div>
                 </div>

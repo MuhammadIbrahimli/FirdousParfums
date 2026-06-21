@@ -157,13 +157,65 @@ class CoreDatabaseLayerTest extends TestCase
 
         $service = new PerfumePricingService;
 
-        $this->assertSame('79.00', $service->calculateUnitPrice($product->id, $variant->id));
+        $this->assertSame('70.50', $service->calculateUnitPrice($product->id, $variant->id));
         $this->assertSame([
             'oil_component' => '70.50',
-            'bottle_component' => '8.50',
-            'unit_price' => '79.00',
+            'bottle_component' => '0.00',
+            'unit_price' => '70.50',
             'currency' => 'AZN',
         ], $service->calculateBreakdown($product, $variant));
+    }
+
+    public function test_bottle_design_can_be_deleted_when_variants_are_referenced_by_order_items(): void
+    {
+        [$product, $variant] = $this->createProductAndVariant();
+        $design = $variant->design;
+
+        ProductImage::query()->create([
+            'product_id' => $product->id,
+            'bottle_design_id' => $design->id,
+            'image_path' => 'products/pomegranate-minimal.webp',
+            'is_default' => true,
+        ]);
+
+        $order = Order::query()->create([
+            'order_number' => 'FIRDOUS-2026-00002',
+            'customer_name' => 'Leyla Mammadova',
+            'customer_phone' => '+994501112233',
+            'delivery_method' => DeliveryMethod::SumgayitCourier,
+            'delivery_date' => '2026-06-19',
+            'delivery_slot' => '10:00-12:00',
+            'total_price' => '13.00',
+            'payment_method' => PaymentMethod::CashOnDelivery,
+        ]);
+
+        $item = OrderItem::query()->create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'bottle_variant_id' => $variant->id,
+            'quantity' => 1,
+            'price_at_purchase' => '13.00',
+            'configuration_snapshot' => [
+                'type' => 'perfume',
+                'product_id' => $product->id,
+                'bottle_variant_id' => $variant->id,
+            ],
+        ]);
+
+        $designId = $design->id;
+        $variantId = $variant->id;
+        $itemId = $item->id;
+
+        $design->delete();
+
+        $this->assertDatabaseMissing('bottle_designs', ['id' => $designId]);
+        $this->assertDatabaseMissing('bottle_variants', ['id' => $variantId]);
+        $this->assertDatabaseMissing('product_images', ['bottle_design_id' => $designId]);
+        $this->assertDatabaseHas('order_items', [
+            'id' => $itemId,
+            'bottle_variant_id' => null,
+        ]);
+        $this->assertSame($variantId, $item->fresh()->configuration_snapshot['bottle_variant_id']);
     }
 
     /**

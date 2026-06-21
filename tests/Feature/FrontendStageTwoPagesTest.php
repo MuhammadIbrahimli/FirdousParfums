@@ -52,9 +52,11 @@ class FrontendStageTwoPagesTest extends TestCase
                 ->where('product.title.en', 'silk-amber')
                 ->where('product.notes.top.0.name', 'Bergamot')
                 ->where("product.product_images.{$classic->id}", '/storage/products/silk-classic.webp')
+                ->has('product.gallery', 2)
+                ->where('product.gallery.0.url', '/storage/products/silk-classic.webp')
                 ->has('product.bottle_designs', 2)
                 ->where('product.bottle_designs.0.variants.0.id', $classicVariant->id)
-                ->where('product.bottle_designs.0.variants.0.pricing.unit_price', '19.50'));
+                ->where('product.bottle_designs.0.variants.0.pricing.unit_price', '15.00'));
     }
 
     public function test_quiz_page_renders_for_client_side_recommendations(): void
@@ -65,28 +67,14 @@ class FrontendStageTwoPagesTest extends TestCase
                 ->component('Quiz'));
     }
 
-    public function test_sample_box_page_receives_active_catalog_and_flat_price(): void
+    public function test_sample_box_page_receives_flat_price_without_catalog_payload(): void
     {
-        $product = $this->createProduct('marine-musk', ['fresh', 'marine'], '1.00');
-        $note = $this->createNote('musk-stage-two', 'Musk');
-        $product->notes()->attach($note->id, ['type' => NoteType::Base->value]);
-
-        ProductImage::query()->create([
-            'product_id' => $product->id,
-            'bottle_design_id' => $this->createDesign('Sample')->id,
-            'image_path' => 'products/marine.webp',
-            'is_default' => true,
-        ]);
-
         $this->get('/discovery-set?locale=en')
             ->assertOk()
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('SampleBox')
                 ->where('flatPrice', '35.00')
-                ->has('products', 1)
-                ->where('products.0.title.en', 'marine-musk')
-                ->where('products.0.image', '/storage/products/marine.webp')
-                ->where('products.0.main_notes.0', 'Musk'));
+                ->missing('products'));
     }
 
     /**

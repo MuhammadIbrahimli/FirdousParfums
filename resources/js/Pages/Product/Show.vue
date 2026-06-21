@@ -1,8 +1,10 @@
 <script setup>
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import { useCart } from '../../cart';
+import NoteBadge from '../../Components/NoteBadge.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import { useI18n } from '../../useI18n';
 
 const props = defineProps({
     product: {
@@ -11,29 +13,15 @@ const props = defineProps({
     },
 });
 
-const page = usePage();
 const cart = useCart();
 const selectedDesignId = ref(props.product.bottle_designs?.[0]?.id ?? null);
 const selectedVariantId = ref(null);
+const selectedGalleryUrl = ref(null);
 const displayedPrice = ref(0);
 const cartNotice = ref('');
 const waitlistRequestedVariantId = ref(null);
 
-const translations = computed(() => page.props.i18n?.translations ?? {});
-const currentLocale = computed(() => page.props.i18n?.locale ?? 'az');
-const t = (key) => translations.value[key] ?? key;
-
-const localize = (value) => {
-    if (value === null || value === undefined) {
-        return '';
-    }
-
-    if (typeof value === 'string') {
-        return value;
-    }
-
-    return value[currentLocale.value] ?? value.az ?? Object.values(value)[0] ?? '';
-};
+const { t, localize, tu, upper } = useI18n();
 
 const designs = computed(() => props.product.bottle_designs ?? []);
 
@@ -59,18 +47,32 @@ watch(
 const selectedVariant = computed(() => variantsForDesign.value.find((variant) => variant.id === selectedVariantId.value) ?? null);
 
 const imageMatrix = computed(() => props.product.product_images ?? {});
-const selectedImage = computed(() => {
+const gallery = computed(() => props.product.gallery ?? []);
+
+const designImage = computed(() => {
     const designId = selectedDesign.value?.id;
 
-    return imageMatrix.value[designId] ?? props.product.default_image_url ?? null;
+    return imageMatrix.value[designId] ?? props.product.default_image_url ?? gallery.value[0]?.url ?? null;
 });
+
+const selectedImage = computed(() => selectedGalleryUrl.value ?? designImage.value);
+
+const selectDesign = (design) => {
+    selectedDesignId.value = design.id;
+    selectedGalleryUrl.value = null;
+    cartNotice.value = '';
+};
+
+const selectGalleryPhoto = (photo) => {
+    selectedGalleryUrl.value = photo.url;
+};
 
 const notes = computed(() => props.product.notes ?? { top: [], heart: [], base: [] });
 
 const noteGroups = computed(() => [
-    { key: 'top', label: t('Top'), items: notes.value.top ?? [] },
-    { key: 'heart', label: t('Heart'), items: notes.value.heart ?? [] },
-    { key: 'base', label: t('Base'), items: notes.value.base ?? [] },
+    { key: 'top', label: tu('Top'), items: notes.value.top ?? [] },
+    { key: 'heart', label: tu('Heart'), items: notes.value.heart ?? [] },
+    { key: 'base', label: tu('Base'), items: notes.value.base ?? [] },
 ]);
 
 const parseMoney = (amount) => Number.parseFloat(String(amount ?? '0').replace(',', '.')) || 0;
@@ -80,7 +82,7 @@ const livePrice = computed(() => {
         return 0;
     }
 
-    return (Number(selectedVariant.value.volume_ml) * parseMoney(props.product.oil_price_per_ml)) + parseMoney(selectedVariant.value.bottle_price);
+    return Number(selectedVariant.value.volume_ml) * parseMoney(props.product.oil_price_per_ml);
 });
 
 watch(
@@ -121,12 +123,6 @@ const oilComponent = computed(() => {
 
     return (Number(selectedVariant.value.volume_ml) * parseMoney(props.product.oil_price_per_ml)).toFixed(2);
 });
-const bottleComponent = computed(() => parseMoney(selectedVariant.value?.bottle_price).toFixed(2));
-
-const selectDesign = (design) => {
-    selectedDesignId.value = design.id;
-    cartNotice.value = '';
-};
 
 const addConfiguredPerfume = () => {
     if (!selectedVariant.value || !isSelectedVariantInStock.value) {
@@ -185,20 +181,41 @@ const requestStock = () => {
                         </transition>
 
                         <div class="absolute left-6 top-6 rounded-full border border-white/70 bg-white/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-stone-600 backdrop-blur">
-                            {{ localize(selectedDesign?.name) || 'Firdous Parfums' }}
+                            {{ upper(localize(selectedDesign?.name) || tu('Firdous Parfums')) }}
                         </div>
+                    </div>
+
+                    <div
+                        v-if="gallery.length > 1"
+                        class="relative mt-4 grid grid-cols-5 gap-2 sm:gap-3"
+                    >
+                        <button
+                            v-for="photo in gallery"
+                            :key="photo.id"
+                            type="button"
+                            class="group relative aspect-square overflow-hidden rounded-2xl border transition duration-300"
+                            :class="selectedImage === photo.url ? 'border-stone-950 ring-2 ring-stone-950/20' : 'border-stone-950/10 hover:border-stone-950/30'"
+                            @click="selectGalleryPhoto(photo)"
+                        >
+                            <img
+                                v-if="photo.url"
+                                :src="photo.url"
+                                :alt="localize(product.title)"
+                                class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                            >
+                        </button>
                     </div>
                 </div>
             </aside>
 
             <article class="rounded-[2.75rem] border border-white/70 bg-white/58 p-6 shadow-[0_30px_90px_rgba(31,27,22,0.1)] backdrop-blur-2xl sm:p-9">
                 <Link href="/#catalog" class="text-xs font-semibold uppercase tracking-[0.28em] text-stone-500 transition duration-300 hover:text-stone-950">
-                    <- {{ t('Catalog') }}
+                    <- {{ tu('Catalog') }}
                 </Link>
 
                 <div class="mt-10">
                     <p class="text-xs font-semibold uppercase tracking-[0.34em] text-amber-700/70">
-                        Made-to-order oil parfum
+                        {{ tu('Made-to-order oil parfum') }}
                     </p>
                     <h1 class="mt-4 text-5xl font-light tracking-[-0.07em] text-stone-950 sm:text-7xl">
                         {{ localize(product.title) }}
@@ -211,7 +228,7 @@ const requestStock = () => {
                 <section class="mt-10 rounded-[2rem] border border-stone-950/10 bg-[#faf7f0]/75 p-5">
                     <div class="mb-5 flex items-center justify-between gap-4">
                         <h2 class="text-xs font-semibold uppercase tracking-[0.3em] text-stone-500">
-                            Perfume pyramid
+                            {{ tu('Perfume pyramid') }}
                         </h2>
                         <span class="h-px flex-1 bg-stone-950/10" />
                     </div>
@@ -226,13 +243,11 @@ const requestStock = () => {
                                 {{ group.label }}
                             </p>
                             <div class="flex flex-wrap gap-2">
-                                <span
+                                <NoteBadge
                                     v-for="note in group.items"
-                                    :key="`${group.key}-${note.id ?? note.name ?? note}`"
-                                    class="rounded-full border border-stone-950/10 bg-stone-950 px-3.5 py-2 text-xs font-medium text-white shadow-sm"
-                                >
-                                    {{ localize(note.name ?? note) }}
-                                </span>
+                                    :key="`${group.key}-${note.id ?? note.slug ?? note.name ?? note}`"
+                                    :note="note"
+                                />
                             </div>
                         </div>
                     </div>
@@ -242,10 +257,10 @@ const requestStock = () => {
                     <div class="flex items-end justify-between gap-6">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.3em] text-stone-500">
-                                Bottle design
+                                {{ tu('Bottle design') }}
                             </p>
                             <h2 class="mt-2 text-2xl font-light tracking-[-0.04em] text-stone-950">
-                                Choose the silhouette.
+                                {{ t('Choose the silhouette.') }}
                             </h2>
                         </div>
                     </div>
@@ -265,10 +280,10 @@ const requestStock = () => {
                                 </div>
                                 <div>
                                     <p class="text-sm font-semibold uppercase tracking-[0.2em]">
-                                        {{ localize(design.name) }}
+                                        {{ upper(localize(design.name)) }}
                                     </p>
                                     <p class="mt-2 line-clamp-2 text-sm leading-5 opacity-70">
-                                        {{ localize(design.description) || `${design.variants?.length ?? 0} volumes` }}
+                                        {{ localize(design.description) || `${design.variants?.length ?? 0} ${t('volumes')}` }}
                                     </p>
                                 </div>
                             </div>
@@ -278,7 +293,7 @@ const requestStock = () => {
 
                 <section class="mt-9">
                     <p class="text-xs font-semibold uppercase tracking-[0.3em] text-stone-500">
-                        Volume
+                        {{ tu('Volume') }}
                     </p>
 
                     <div class="mt-5 grid gap-3 sm:grid-cols-3">
@@ -302,7 +317,7 @@ const requestStock = () => {
                                 {{ variant.volume_ml }} ml
                             </span>
                             <span class="mt-3 block text-xs font-semibold uppercase tracking-[0.22em]" :class="variant.stock > 0 ? 'text-emerald-700' : 'text-stone-500'">
-                                {{ variant.stock > 0 ? `${variant.stock} in stock` : 'Out of stock' }}
+                                {{ variant.stock > 0 ? `${variant.stock} ${tu('in stock')}` : tu('Out of stock') }}
                             </span>
                         </label>
                     </div>
@@ -312,23 +327,19 @@ const requestStock = () => {
                     <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.3em] text-stone-400">
-                                Live price
+                                {{ tu('Live price') }}
                             </p>
                             <p class="mt-3 text-5xl font-light tracking-[-0.06em]">
                                 {{ formattedPrice }}
                             </p>
                             <p class="mt-3 text-sm text-stone-400">
-                                {{ selectedVariant?.volume_ml ?? 0 }} ml x {{ product.oil_price_per_ml }} AZN oil + {{ selectedVariant?.bottle_price ?? '0.00' }} AZN bottle
+                                {{ selectedVariant?.volume_ml ?? 0 }} ml x {{ product.oil_price_per_ml }} AZN
                             </p>
                         </div>
                         <dl class="grid min-w-52 gap-2 text-sm">
-                            <div class="flex justify-between gap-5 border-b border-white/10 pb-2">
-                                <dt class="text-stone-400">Oil</dt>
-                                <dd>{{ oilComponent }} AZN</dd>
-                            </div>
                             <div class="flex justify-between gap-5">
-                                <dt class="text-stone-400">Bottle</dt>
-                                <dd>{{ bottleComponent }} AZN</dd>
+                                <dt class="text-stone-400">{{ t('Oil') }}</dt>
+                                <dd>{{ oilComponent }} AZN</dd>
                             </div>
                         </dl>
                     </div>
@@ -340,7 +351,7 @@ const requestStock = () => {
                             class="inline-flex w-full items-center justify-center rounded-full bg-white px-7 py-4 text-sm font-semibold uppercase tracking-[0.24em] text-stone-950 transition duration-300 hover:-translate-y-0.5 hover:bg-amber-50"
                             @click="addConfiguredPerfume"
                         >
-                            {{ t('Add to Cart') }}
+                            {{ tu('Add to Cart') }}
                         </button>
                         <button
                             v-else
@@ -348,7 +359,7 @@ const requestStock = () => {
                             class="inline-flex w-full items-center justify-center rounded-full border border-white/20 px-7 py-4 text-sm font-semibold uppercase tracking-[0.24em] text-white transition duration-300 hover:-translate-y-0.5 hover:border-white"
                             @click="requestStock"
                         >
-                            {{ waitlistRequestedVariantId === selectedVariant?.id ? 'Request received' : 'Notify Me / Request Stock' }}
+                            {{ waitlistRequestedVariantId === selectedVariant?.id ? tu('Request received') : tu('Notify Me / Request Stock') }}
                         </button>
                     </div>
 

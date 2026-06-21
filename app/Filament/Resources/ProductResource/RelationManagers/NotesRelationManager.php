@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ProductResource\RelationManagers;
 
 use App\Filament\Support\AdminOptions;
+use App\Filament\Support\BulkEditActions;
 use App\Filament\Support\TranslatableFields;
 use App\Models\Note;
 use Filament\Forms\Components\Select;
@@ -12,10 +13,17 @@ use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 
 class NotesRelationManager extends RelationManager
 {
     protected static string $relationship = 'notes';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Notes');
+    }
 
     public function form(Form $form): Form
     {
@@ -74,7 +82,25 @@ class NotesRelationManager extends RelationManager
                 Tables\Actions\DetachAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\DetachBulkAction::make(),
+                Tables\Actions\BulkActionGroup::make([
+                    BulkEditActions::make('bulkEditType')
+                        ->label(__('Change pyramid layer'))
+                        ->modalHeading(__('Change pyramid layer'))
+                        ->form([
+                            Select::make('type')
+                                ->label(__('Pyramid layer'))
+                                ->options(AdminOptions::noteTypes())
+                                ->required(),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            foreach ($records as $record) {
+                                $record->pivot->update(['type' => $data['type']]);
+                            }
+
+                            BulkEditActions::notifyUpdated($records->count());
+                        }),
+                    Tables\Actions\DetachBulkAction::make(),
+                ]),
             ]);
     }
 }

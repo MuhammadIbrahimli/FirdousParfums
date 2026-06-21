@@ -19,11 +19,24 @@ class NoteResource extends Resource
 {
     protected static ?string $model = Note::class;
 
-    protected static ?string $navigationGroup = 'Catalog';
-
     protected static ?string $navigationIcon = 'heroicon-o-sparkles';
 
     protected static ?int $navigationSort = 10;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Catalog');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Note');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Notes');
+    }
 
     public static function form(Form $form): Form
     {

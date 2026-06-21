@@ -1,26 +1,11 @@
 <script setup>
-import { Link, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import { onBeforeUnmount, onMounted } from 'vue';
 import { useCart } from '../cart';
+import { useI18n } from '../useI18n';
 
 const cart = useCart();
-const page = usePage();
-
-const translations = computed(() => page.props.i18n?.translations ?? {});
-const currentLocale = computed(() => page.props.i18n?.locale ?? 'az');
-const t = (key) => translations.value[key] ?? key;
-
-const localize = (value) => {
-    if (value === null || value === undefined) {
-        return '';
-    }
-
-    if (typeof value === 'string') {
-        return value;
-    }
-
-    return value[currentLocale.value] ?? value.az ?? Object.values(value)[0] ?? '';
-};
+const { t, localize, tu, upper } = useI18n();
 
 const formatMoney = (amount) => `${(Number(amount) || 0).toFixed(2)} AZN`;
 const itemUnitPrice = (item) => Number.parseFloat(String(item.type === 'discovery_set' ? item.flat_price : item.displayed_unit_price).replace(',', '.')) || 0;
@@ -28,7 +13,7 @@ const linePrice = (item) => itemUnitPrice(item) * (Number(item.quantity) || 1);
 
 const itemSubtitle = (item) => {
     if (item.type === 'discovery_set') {
-        return 'Discovery Set (5 Samples)';
+        return tu('Discovery Set (5 Samples)');
     }
 
     return `${localize(item.bottle_design_name)} / ${item.volume_ml} ml`;
@@ -52,27 +37,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             <button
                 v-if="cart.isOpen.value"
                 type="button"
-                class="fixed inset-0 z-[80] cursor-default bg-stone-950/55 backdrop-blur-md"
-                aria-label="Close cart"
+                class="fixed inset-0 z-[80] min-h-[100dvh] cursor-default bg-stone-950/55 backdrop-blur-md touch-none"
+                :aria-label="t('Close cart')"
                 @click="cart.close"
+                @touchmove.prevent
+                @wheel.prevent
             />
         </transition>
 
         <transition name="cart-panel">
             <aside
                 v-if="cart.isOpen.value"
-                class="fixed inset-y-0 right-0 z-[90] flex w-full max-w-xl flex-col border-l border-white/30 bg-[#faf7f0]/95 shadow-[0_0_120px_rgba(31,27,22,0.28)] backdrop-blur-2xl sm:w-[32rem]"
+                class="fixed inset-y-0 right-0 z-[90] flex h-[100dvh] max-h-[100dvh] w-full max-w-xl flex-col overflow-hidden border-l border-white/30 bg-[#faf7f0] shadow-[0_0_120px_rgba(31,27,22,0.28)] sm:w-[32rem]"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Cart"
+                :aria-label="t('Cart')"
             >
-                <header class="flex items-start justify-between gap-6 border-b border-stone-950/10 px-6 py-7 sm:px-8">
+                <header class="shrink-0 flex items-start justify-between gap-6 border-b border-stone-950/10 px-6 py-7 sm:px-8">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-[0.34em] text-stone-500">
-                            {{ t('Cart') }}
+                            {{ tu('Cart') }}
                         </p>
                         <h2 class="mt-3 text-4xl font-light tracking-[-0.06em] text-stone-950">
-                            Your Firdous Parfums edit.
+                            {{ t('Your Firdous Parfums edit.') }}
                         </h2>
                     </div>
                     <button
@@ -80,11 +67,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                         class="rounded-full border border-stone-950/10 bg-white/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-stone-600 transition duration-300 hover:border-stone-950/25 hover:bg-white hover:text-stone-950"
                         @click="cart.close"
                     >
-                        Close
+                        {{ tu('Close') }}
                     </button>
                 </header>
 
-                <div class="flex-1 overflow-y-auto px-6 py-6 sm:px-8">
+                <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-6 sm:px-8">
                     <div v-if="cart.items.value.length" class="space-y-4">
                         <article
                             v-for="item in cart.items.value"
@@ -94,10 +81,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                             <div class="flex items-start justify-between gap-5">
                                 <div>
                                     <p class="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">
-                                        {{ itemSubtitle(item) }}
+                                        {{ upper(itemSubtitle(item)) }}
                                     </p>
                                     <h3 class="mt-2 text-2xl font-light tracking-[-0.04em] text-stone-950">
-                                        {{ item.type === 'discovery_set' ? 'Discovery Set (5 Samples)' : localize(item.product_title) }}
+                                        {{ item.type === 'discovery_set' ? t('Discovery Set (5 Samples)') : localize(item.product_title) }}
                                     </h3>
                                 </div>
                                 <button
@@ -105,7 +92,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                                     class="text-xs font-semibold uppercase tracking-[0.2em] text-stone-400 transition duration-300 hover:text-stone-950"
                                     @click="cart.removeItem(item.cart_id)"
                                 >
-                                    Remove
+                                    {{ tu('Remove') }}
                                 </button>
                             </div>
 
@@ -143,7 +130,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
                                 <div class="text-right">
                                     <p class="text-xs uppercase tracking-[0.2em] text-stone-400">
-                                        {{ formatMoney(itemUnitPrice(item)) }} each
+                                        {{ formatMoney(itemUnitPrice(item)) }} {{ tu('each') }}
                                     </p>
                                     <p class="mt-1 text-2xl font-light tracking-[-0.04em] text-stone-950">
                                         {{ formatMoney(linePrice(item)) }}
@@ -155,26 +142,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
                     <div v-else class="rounded-[2rem] border border-dashed border-stone-950/15 bg-white/55 p-10 text-center">
                         <p class="text-2xl font-light text-stone-800">
-                            Your cart is still empty.
+                            {{ t('Your cart is still empty.') }}
                         </p>
                         <p class="mt-3 text-sm leading-6 text-stone-500">
-                            Choose a perfume or build a discovery set to begin checkout.
+                            {{ t('Choose a perfume or build a discovery set to begin checkout.') }}
                         </p>
                     </div>
                 </div>
 
-                <footer class="border-t border-stone-950/10 bg-white/65 px-6 py-6 shadow-[0_-28px_70px_rgba(31,27,22,0.08)] sm:px-8">
+                <footer class="shrink-0 border-t border-stone-950/10 bg-[#faf7f0] px-6 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-28px_70px_rgba(31,27,22,0.08)] sm:px-8">
                     <div class="flex items-end justify-between gap-6">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.28em] text-stone-500">
-                                Subtotal
+                                {{ tu('Subtotal') }}
                             </p>
                             <p class="mt-2 text-4xl font-light tracking-[-0.06em] text-stone-950">
                                 {{ formatMoney(cart.subtotal.value) }}
                             </p>
                         </div>
                         <p class="text-right text-xs leading-5 text-stone-500">
-                            Delivery is calculated on the next step.
+                            {{ t('Delivery is calculated on the next step.') }}
                         </p>
                     </div>
 
@@ -184,7 +171,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                         :class="cart.items.value.length ? '' : 'pointer-events-none opacity-35'"
                         @click="cart.close"
                     >
-                        Proceed to Checkout
+                        {{ tu('Proceed to Checkout') }}
                     </Link>
                 </footer>
             </aside>

@@ -7,6 +7,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
+use App\Jobs\SendNewOrderNotification;
 use App\Models\BottleVariant;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -53,6 +54,8 @@ class CheckoutController extends Controller
     ): JsonResponse {
         $validated = $this->validateCheckoutRequest($request);
         $order = $this->createOrderWithRetry($validated, $deliveryService, $pricingService);
+
+        SendNewOrderNotification::dispatch($order);
 
         return response()->json([
             'data' => $order,
@@ -290,7 +293,7 @@ class CheckoutController extends Controller
                     'bottle_design_name' => $variant->design?->getTranslations('name') ?? [],
                     'volume_ml' => $variant->volume_ml,
                     'oil_price_per_ml' => $this->formatDecimal($product->oil_price_per_ml),
-                    'bottle_price' => $this->formatDecimal($variant->bottle_price),
+                    'bottle_price' => '0.00',
                     'calculated_unit_price' => $unitPrice,
                     'selected_locale' => app()->getLocale(),
                 ],

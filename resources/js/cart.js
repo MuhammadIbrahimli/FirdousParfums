@@ -1,4 +1,5 @@
 import { computed, readonly, ref } from 'vue';
+import { lockBodyScroll, unlockBodyScroll } from './scrollLock';
 
 const storageKey = 'firdous_cart_items';
 const items = ref(readItems());
@@ -33,6 +34,31 @@ function makeCartId() {
     return `cart_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function sameProductIds(left, right) {
+    const leftIds = [...(left ?? [])].map(Number).sort((a, b) => a - b);
+    const rightIds = [...(right ?? [])].map(Number).sort((a, b) => a - b);
+
+    if (leftIds.length !== rightIds.length) {
+        return false;
+    }
+
+    return leftIds.every((id, index) => id === rightIds[index]);
+}
+
+function itemsMatch(existing, incoming) {
+    if (existing.type === 'discovery_set' || incoming.type === 'discovery_set') {
+        return existing.type === 'discovery_set'
+            && incoming.type === 'discovery_set'
+            && sameProductIds(existing.product_ids, incoming.product_ids);
+    }
+
+    return existing.type === 'perfume'
+        && incoming.type === 'perfume'
+        && existing.product_id === incoming.product_id
+        && existing.bottle_variant_id === incoming.bottle_variant_id
+        && existing.bottle_design_id === incoming.bottle_design_id;
+}
+
 if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {
         if (event.key === storageKey) {
@@ -52,14 +78,36 @@ export function useCart() {
     const subtotal = computed(() => items.value.reduce((total, item) => total + (itemUnitPrice(item) * (Number(item.quantity) || 1)), 0));
 
     const addItem = (item) => {
-        items.value = [
-            ...items.value,
-            {
-                cart_id: makeCartId(),
-                added_at: new Date().toISOString(),
-                ...item,
-            },
-        ];
+        const incoming = {
+            added_at: new Date().toISOString(),
+            quantity: Number(item.quantity) || 1,
+            ...item,
+        };
+
+        const existingIndex = items.value.findIndex((existing) => itemsMatch(existing, incoming));
+
+        if (existingIndex !== -1) {
+            const existing = items.value[existingIndex];
+            const nextQuantity = (Number(existing.quantity) || 1) + (Number(incoming.quantity) || 1);
+
+            items.value = items.value.map((cartItem, index) => index === existingIndex
+                ? {
+                    ...cartItem,
+                    quantity: nextQuantity,
+                    added_at: incoming.added_at,
+                    displayed_unit_price: incoming.displayed_unit_price ?? cartItem.displayed_unit_price,
+                    flat_price: incoming.flat_price ?? cartItem.flat_price,
+                }
+                : cartItem);
+        } else {
+            items.value = [
+                ...items.value,
+                {
+                    cart_id: makeCartId(),
+                    ...incoming,
+                },
+            ];
+        }
 
         persist();
     };
@@ -86,14 +134,20 @@ export function useCart() {
 
     const open = () => {
         isOpen.value = true;
+        lockBodyScroll();
     };
 
     const close = () => {
         isOpen.value = false;
+        unlockBodyScroll();
     };
 
     const toggle = () => {
-        isOpen.value = !isOpen.value;
+        if (isOpen.value) {
+            close();
+        } else {
+            open();
+        }
     };
 
     const checkoutItems = computed(() => items.value.map((item) => {

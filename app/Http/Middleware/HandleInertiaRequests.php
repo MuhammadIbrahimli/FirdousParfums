@@ -41,6 +41,15 @@ class HandleInertiaRequests extends Middleware
             'cart' => [
                 'count' => 0,
             ],
+            'contact' => [
+                'whatsappNumber' => (string) config('contact.whatsapp_number'),
+                'telegramUsername' => (string) config('contact.telegram_username'),
+            ],
+            'brand' => [
+                'logo' => is_file(public_path('images/logo.jpg'))
+                    ? asset('images/logo.jpg')
+                    : null,
+            ],
         ];
     }
 
@@ -58,7 +67,7 @@ class HandleInertiaRequests extends Middleware
             return $sessionLocale;
         }
 
-        return config('app.locale', 'az');
+        return 'az';
     }
 
     /**

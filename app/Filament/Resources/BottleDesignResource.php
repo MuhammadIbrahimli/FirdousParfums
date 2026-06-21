@@ -6,6 +6,8 @@ use App\Filament\Resources\BottleDesignResource\Pages;
 use App\Filament\Resources\BottleDesignResource\RelationManagers;
 use App\Filament\Support\TranslatableFields;
 use App\Models\BottleDesign;
+use App\Models\BottleVariant;
+use App\Models\OrderItem;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Form;
 use Filament\Resources\Pages\PageRegistration;
@@ -14,16 +16,31 @@ use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
 
 class BottleDesignResource extends Resource
 {
     protected static ?string $model = BottleDesign::class;
 
-    protected static ?string $navigationGroup = 'Catalog';
-
     protected static ?string $navigationIcon = 'heroicon-o-cube';
 
     protected static ?int $navigationSort = 30;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Catalog');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Bottle design');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Bottle designs');
+    }
 
     public static function form(Form $form): Form
     {
@@ -74,14 +91,63 @@ class BottleDesignResource extends Resource
             ->filters([])
             ->actions([
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                static::makeDeleteAction(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    static::makeDeleteBulkAction(),
                 ]),
             ])
             ->defaultSort('id');
+    }
+
+    public static function makeDeleteAction(): Tables\Actions\DeleteAction
+    {
+        return Tables\Actions\DeleteAction::make()
+            ->modalDescription(fn (BottleDesign $record): ?string => static::deleteConfirmationDescription($record));
+    }
+
+    public static function makeDeleteBulkAction(): Tables\Actions\DeleteBulkAction
+    {
+        return Tables\Actions\DeleteBulkAction::make()
+            ->modalDescription(fn (EloquentCollection $records): ?string => static::deleteConfirmationDescription($records));
+    }
+
+    public static function deleteConfirmationDescription(BottleDesign|EloquentCollection|null $target = null): ?string
+    {
+        $designs = match (true) {
+            $target instanceof BottleDesign => collect([$target]),
+            $target instanceof EloquentCollection => $target,
+            default => null,
+        };
+
+        $orderItemsCount = static::orderItemsCountForDesigns($designs);
+
+        if ($orderItemsCount === 0) {
+            return null;
+        }
+
+        return trans_choice(
+            'This bottle design is referenced by :count past order line. Deleting it removes its variants and product images; order history is kept via snapshots, but the variant link on those lines will be cleared.|This bottle design is referenced by :count past order lines. Deleting it removes its variants and product images; order history is kept via snapshots, but the variant links on those lines will be cleared.',
+            $orderItemsCount,
+            ['count' => $orderItemsCount],
+        );
+    }
+
+    /**
+     * @param  Collection<int, BottleDesign>|null  $designs
+     */
+    public static function orderItemsCountForDesigns(?Collection $designs = null): int
+    {
+        $variantIdsQuery = BottleVariant::query()->select('id');
+
+        if ($designs !== null) {
+            $variantIdsQuery->whereIn('bottle_design_id', $designs->pluck('id'));
+        }
+
+        return OrderItem::query()
+            ->whereIn('bottle_variant_id', $variantIdsQuery)
+            ->count();
     }
 
     /**

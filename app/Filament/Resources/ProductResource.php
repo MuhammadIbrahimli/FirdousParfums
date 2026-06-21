@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\ProductResource\RelationManagers;
+use App\Filament\Support\BulkEditActions;
 use App\Filament\Support\TranslatableFields;
 use App\Models\Product;
 use Filament\Forms\Components\Grid;
@@ -20,17 +21,31 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
 class ProductResource extends Resource
 {
     protected static ?string $model = Product::class;
 
-    protected static ?string $navigationGroup = 'Catalog';
-
     protected static ?string $navigationIcon = 'heroicon-o-beaker';
 
     protected static ?int $navigationSort = 20;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Catalog');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Product');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Products');
+    }
 
     public static function form(Form $form): Form
     {
@@ -135,6 +150,53 @@ class ProductResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
+                    BulkEditActions::make()
+                        ->form([
+                            BulkEditActions::optionalBooleanSelect('is_active', __('Active')),
+                            ...BulkEditActions::priceAdjustmentSchema('oil_price_per_ml', __('Oil price per ml')),
+                            ...BulkEditActions::tagsAdjustmentSchema(),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            $hasActive = filled($data['is_active'] ?? null);
+                            $hasPrice = BulkEditActions::hasPriceAdjustment($data['oil_price_per_ml_mode'] ?? null);
+                            $hasTags = filled($data['tags_mode'] ?? null);
+
+                            if (! $hasActive && ! $hasPrice && ! $hasTags) {
+                                BulkEditActions::notifyNoChanges();
+
+                                return;
+                            }
+
+                            foreach ($records as $record) {
+                                $updates = [];
+
+                                if ($hasActive) {
+                                    $updates['is_active'] = $data['is_active'] === '1';
+                                }
+
+                                if ($hasPrice) {
+                                    $updates['oil_price_per_ml'] = BulkEditActions::applyPriceAdjustment(
+                                        (string) $record->oil_price_per_ml,
+                                        $data['oil_price_per_ml_mode'],
+                                        (float) $data['oil_price_per_ml_value'],
+                                    );
+                                }
+
+                                if ($hasTags && ($data['tags'] ?? []) !== []) {
+                                    $updates['tags'] = BulkEditActions::applyTagsAdjustment(
+                                        $record->tags,
+                                        $data['tags_mode'],
+                                        $data['tags'],
+                                    );
+                                }
+
+                                if ($updates !== []) {
+                                    $record->update($updates);
+                                }
+                            }
+
+                            BulkEditActions::notifyUpdated($records->count());
+                        }),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ])

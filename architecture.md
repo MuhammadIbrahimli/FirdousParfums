@@ -30,7 +30,7 @@ The system does not keep stock for finished perfumes. Perfumes are compounded on
 ## 3. Global Domain Rules
 
 1. The application sells configurable perfume orders, not prebuilt SKUs.
-2. Product price is calculated at runtime from perfume oil cost and selected bottle variant cost.
+2. Product price is calculated at runtime from perfume oil cost and selected volume only. Bottle design and variant selection affect imagery, logistics, and inventory but do not affect customer-facing price.
 3. Bottle stock is reduced only when an order is confirmed or otherwise reaches the configured inventory reservation state.
 4. Order items must snapshot every customer-facing configuration value required to reproduce the purchased item later.
 5. Translatable database fields must always contain at least the default `az` translation before the record is considered publishable.
@@ -152,7 +152,7 @@ Physical empty bottle inventory for a specific design and volume.
 | `id` | `bigIncrements` | no | auto | primary key | Bottle variant identifier. |
 | `bottle_design_id` | `foreignId` | no | none | references `bottle_designs.id`, cascade delete | Parent design. |
 | `volume_ml` | `integer unsigned` | no | none | `> 0` | Bottle volume, for example `10`, `20`, `30`. |
-| `bottle_price` | `decimal(8,2)` | no | none | `>= 0` | Static cost of this bottle volume/design. |
+| `bottle_price` | `decimal(8,2)` | no | `0.00` | `>= 0` | Legacy column retained for schema compatibility. Must remain `0.00`; bottle variants do not contribute to customer price. |
 | `stock` | `integer unsigned` | no | `0` | `>= 0`, indexed | Available empty bottles in storage. |
 | `created_at` | `timestamp` | yes | `null` | none | Laravel timestamp. |
 | `updated_at` | `timestamp` | yes | `null` | none | Laravel timestamp. |
@@ -247,7 +247,7 @@ Required `configuration_snapshot` shape for normal perfume items:
 - `bottle_design_name`: localized object.
 - `volume_ml`: integer.
 - `oil_price_per_ml`: decimal string.
-- `bottle_price`: decimal string.
+- `bottle_price`: decimal string, always `0.00` for orders created under volume-only pricing.
 - `calculated_unit_price`: decimal string.
 - `selected_locale`: string.
 
@@ -279,6 +279,69 @@ Recommended indexes:
 - `waitlists(product_id, bottle_variant_id, status)`.
 - `waitlists(customer_phone, status)`.
 - Optional duplicate prevention: `unique(product_id, bottle_variant_id, customer_phone, status)` for pending rows only if supported.
+
+### 4.12 `categories`
+
+Curated merchandising slates used for the home page horizontal rows, the catalog hero, and the dedicated categories grid. Categories are a presentation/navigation concept and never affect runtime price.
+
+| Column | Type | Null | Default | Constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `bigIncrements` | no | auto | primary key | Category identifier. |
+| `name` | `json` | no | none | translatable | Localized category name keyed by locale. |
+| `slug` | `string(255)` | no | none | unique | Public route/filter identifier. |
+| `image` | `string(2048)` | yes | `null` | none | Cover image storage path or absolute URL. |
+| `sort_order` | `integer unsigned` | no | `0` | indexed | Manual ordering for rows and grid. |
+| `created_at` | `timestamp` | yes | `null` | none | Laravel timestamp. |
+| `updated_at` | `timestamp` | yes | `null` | none | Laravel timestamp. |
+
+Validation:
+
+- `name.az`: required string, max 255.
+- `name.ru`, `name.en`: nullable string, max 255.
+- `slug`: required alpha-dash string, max 255, globally unique.
+- `image`: nullable image file (jpg, png, webp), validated through Laravel file rules and stored on the configured public disk.
+
+Seeded premium defaults (created on first migration/seed run, idempotent by slug):
+
+| Slug | `name.az` | `name.ru` | `name.en` |
+| --- | --- | --- | --- |
+| `best-sellers` | Ən çox satılan | Самые продаваемые | Best Sellers |
+| `niche-masterpieces` | Niche ətirlər | Нишевые ароматы | Niche Masterpieces |
+| `for-men` | Kişi ətirləri | Мужские ароматы | For Men |
+
+### 4.13 `category_product`
+
+Pure pivot table defining the many-to-many relationship between curated categories and catalog products. A product may live in multiple slates.
+
+| Column | Type | Null | Default | Constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `product_id` | `foreignId` | no | none | references `products.id`, cascade delete | Product in the category. |
+| `category_id` | `foreignId` | no | none | references `categories.id`, cascade delete | Owning category. |
+
+Constraints:
+
+- Composite primary key / unique index: `unique(product_id, category_id)`.
+- No timestamps (pure pivot).
+
+### 4.14 `articles`
+
+Editorial journal entries surfaced on the home page journal grid and the dedicated articles feed.
+
+| Column | Type | Null | Default | Constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `bigIncrements` | no | auto | primary key | Article identifier. |
+| `title` | `json` | no | none | translatable | Localized article title. |
+| `content` | `json` | no | none | translatable | Localized long-form body (plain text / light markup). |
+| `image` | `string(2048)` | yes | `null` | none | Cover image storage path or absolute URL. |
+| `is_published` | `boolean` | no | `true` | indexed | Public visibility flag. |
+| `created_at` | `timestamp` | yes | `null` | indexed | Publication timestamp; also drives "latest" ordering. |
+| `updated_at` | `timestamp` | yes | `null` | none | Laravel timestamp. |
+
+Validation:
+
+- `title.az`: required string, max 255.
+- `content.az`: required string.
+- `image`: nullable image file validated through Laravel file rules.
 
 ## 5. Eloquent Model Contracts
 
@@ -335,6 +398,7 @@ Relationships:
 - `topNotes()`: `BelongsToMany<Note>` filtered by pivot `type = top`.
 - `heartNotes()`: `BelongsToMany<Note>` filtered by pivot `type = heart`.
 - `baseNotes()`: `BelongsToMany<Note>` filtered by pivot `type = base`.
+- `categories()`: `BelongsToMany<Category>` through `category_product`.
 - `images()`: `HasMany<ProductImage>`.
 - `defaultImage()`: `HasOne<ProductImage>` where `is_default = true`.
 - `orderItems()`: `HasMany<OrderItem>`.
@@ -370,7 +434,7 @@ Attributes:
 - `id`: int.
 - `bottle_design_id`: int.
 - `volume_ml`: int.
-- `bottle_price`: string decimal.
+- `bottle_price`: string decimal, legacy field kept at `0.00` and excluded from pricing.
 - `stock`: int.
 
 Relationships:
@@ -487,6 +551,42 @@ Relationships:
 - `product()`: `BelongsTo<Product>`.
 - `bottleVariant()`: `BelongsTo<BottleVariant>`.
 
+### 5.10 `Category`
+
+Table: `categories`. Uses `Spatie\Translatable\HasTranslations`.
+
+Attributes:
+
+- `id`: int.
+- `name`: array<string,string>, translatable.
+- `slug`: string.
+- `image`: string|null.
+- `sort_order`: int.
+
+Relationships:
+
+- `products()`: `BelongsToMany<Product>` through `category_product`.
+
+Scopes:
+
+- `ordered()`: orders by `sort_order asc`, then `id asc`.
+
+### 5.11 `Article`
+
+Table: `articles`. Uses `Spatie\Translatable\HasTranslations`.
+
+Attributes:
+
+- `id`: int.
+- `title`: array<string,string>, translatable.
+- `content`: array<string,string>, translatable.
+- `image`: string|null.
+- `is_published`: bool.
+
+Scopes:
+
+- `published()`: filters `is_published = true`.
+
 ## 6. Core Business Services
 
 ### 6.1 Pricing Service
@@ -495,29 +595,30 @@ Service name: `App\Services\Pricing\PerfumePricingService`.
 
 Primary responsibility:
 
-- Calculate customer-facing unit prices for product and bottle variant combinations.
+- Calculate customer-facing unit prices from product oil cost and selected bottle volume.
 - Produce immutable pricing breakdowns for order item snapshots.
 
 Formula:
 
-`final_price = (bottle_variant.volume_ml * product.oil_price_per_ml) + bottle_variant.bottle_price`
+`final_price = bottle_variant.volume_ml * product.oil_price_per_ml`
 
 Inputs:
 
 - `Product $product`.
-- `BottleVariant $bottleVariant`.
+- `BottleVariant $bottleVariant` (volume is read from the variant; `bottle_price` is ignored).
 - Optional quantity only for totals, never for unit price mutation.
 
 Output:
 
-- `oil_component`: decimal string with 2 fractional digits.
-- `bottle_component`: decimal string with 2 fractional digits.
+- `oil_component`: decimal string with 2 fractional digits, equal to `unit_price`.
+- `bottle_component`: decimal string with 2 fractional digits, always `0.00`.
 - `unit_price`: decimal string with 2 fractional digits.
 - `currency`: string, value `AZN`.
 
 Rules:
 
-1. `oil_price_per_ml`, `volume_ml`, and `bottle_price` must be read from persisted models at calculation time.
+1. `oil_price_per_ml` and `volume_ml` must be read from persisted models at calculation time.
+2. `bottle_price` must not be added to any customer-facing total.
 2. Calculated prices must be rounded to exactly 2 decimal places using a consistent decimal rounding mode.
 3. The frontend may display calculated prices returned by the backend but must not be the source of truth.
 4. `order_items.price_at_purchase` must snapshot the calculated unit price.
@@ -749,14 +850,38 @@ Rules:
 
 Expected page groups:
 
-- Catalog listing.
+- Catalog listing with live fragrance search.
 - Product detail.
 - Bottle design and volume configurator.
 - Cart or checkout flow.
 - Delivery method and slot selector.
-- Discovery set builder.
+- Discovery set builder with live fragrance search.
 - Quiz questionnaire and results.
 - Waitlist registration form.
+
+#### 8.1.1 Live Fragrance Search
+
+The public catalog experience is built around a large fragrance library with instant lookup, not an infinite static product grid.
+
+Live search must be implemented on:
+
+- the home page hero (`Home.vue`), allowing the customer to jump directly into product configuration;
+- the discovery set builder (`SampleBox.vue`), allowing the customer to fill the five sample slots from search results.
+
+Frontend rules:
+
+1. Search input debounces keystrokes before calling the API. The default debounce delay is `320ms`.
+2. Requests are sent only when the trimmed query length is at least `2` characters.
+3. The frontend passes the current locale to the API so localized titles are ranked and displayed correctly.
+4. Results render as a dropdown under the search field with brand, localized title, and note chips.
+5. On the home page, selecting a result navigates to the product configurator route.
+6. On the discovery set page, selecting a result fills the next empty sample slot.
+
+Backend rules:
+
+1. Search queries only active products.
+2. Matching uses localized `products.title` for the current locale with fallback to `az`, plus partial matches inside `products.tags`.
+3. The endpoint returns lightweight JSON suitable for dropdown rendering and must not preload the full catalog into the page.
 
 ### 8.2 Runtime Product Configurator
 
@@ -771,8 +896,8 @@ The product detail page must receive:
 
 UI behavior:
 
-- When customer changes bottle design, frontend swaps image using `product_images`.
-- When customer changes variant, frontend updates displayed price from backend-provided pricing data.
+- When customer changes bottle design, frontend swaps image using `product_images`. Displayed price must not change for design-only selection.
+- When customer changes volume variant, frontend updates displayed price from backend-provided pricing data.
 - Checkout submission must send IDs and quantities only; backend recalculates all prices.
 
 ### 8.3 Delivery Slot Endpoint
@@ -803,6 +928,40 @@ Endpoint responsibility:
 - Return ranked product recommendations.
 - Do not mutate product data.
 - Do not expose inactive products.
+
+### 8.6 Live Search Endpoint
+
+Controller: `App\Http\Controllers\Api\SearchController`.
+
+Route: `GET /api/search`.
+
+Request:
+
+- `query`: required string, max 120 characters.
+- `locale`: optional `az`, `ru`, or `en`.
+
+Behavior:
+
+1. Return an empty `data` array when the trimmed query is shorter than 2 characters.
+2. Search active products only.
+3. Match localized `title` for the requested locale, fallback `title.az`, and partial matches inside `tags`.
+4. Limit results to a small dropdown-friendly collection, currently 15 items.
+5. Order by newest active product after filtering.
+
+Response shape per item:
+
+- `id`
+- `title` as locale map
+- `brand` as display string derived from title or matching tag metadata
+- `slug`
+- `notes` as localized note names
+- `image` as default product image URL or `null`
+
+Frontend integration:
+
+- `Home.vue` uses the endpoint for hero search and navigates to `/catalog/{slug}` on selection.
+- `SampleBox.vue` uses the same endpoint and inserts the selected product into the next free sample slot.
+- All search requests must be debounced on the client to avoid overloading the server during typing.
 
 ## 9. Filament v3 Admin Architecture
 
@@ -847,8 +1006,9 @@ Bottle design fields:
 Bottle variant fields:
 
 - Volume in ml.
-- Bottle price.
 - Stock.
+
+Bottle price is not editable in admin. Existing `bottle_price` values are ignored by pricing and should remain `0.00`.
 
 Admin constraints:
 
@@ -933,7 +1093,7 @@ Notification channels:
 - Stock decrement must be atomic.
 - Admin routes must require authenticated Filament users.
 - Customer phone and email should be normalized before persistence.
-- Rate-limit checkout, waitlist, quiz, and discovery set endpoints.
+- Rate-limit checkout, waitlist, quiz, discovery set, and live search endpoints.
 - Validate uploaded product images through Laravel file validation and store them on a configured disk.
 - Do not expose raw internal configuration snapshots beyond authenticated admin views.
 
@@ -948,6 +1108,7 @@ Architecture-level test coverage should include:
 - Bottle stock decrement and release rules.
 - Discovery set validation requiring exactly 5 products.
 - Quiz ranking by tag intersection count.
+- Live search by localized title and tags with inactive products excluded.
 - Localization fallback for translatable content.
 
 End-to-end scenarios:
@@ -967,3 +1128,99 @@ The following decisions must be finalized before writing migrations:
 3. Whether locale handling uses route prefixes or session-based locale persistence.
 4. Whether production database is MySQL or PostgreSQL, which affects JSON indexing and enum strategy.
 5. Whether bottle stock changes require a dedicated inventory ledger table for auditability.
+
+## 15. Boutique Content Expansion (Categories, Catalog Filtering, Journal, About)
+
+This section is the authoritative specification for the high-end boutique expansion: curated categories, an advanced filterable catalog, an editorial journal, and the brand story page. It complements, and does not override, the pricing, delivery, and order rules above.
+
+### 15.1 Routing
+
+Public Inertia routes (`routes/web.php`):
+
+| Method | URI | Name | Controller | Renders |
+| --- | --- | --- | --- | --- |
+| GET | `/` | `home` | `HomeController` | `Home` |
+| GET | `/catalog` | `catalog.index` | `Catalog\ProductController@index` | `Catalog/Index` |
+| GET | `/catalog/{product:slug}` | `products.show` | `Product\ProductShowController` | `Product/Show` |
+| GET | `/categories` | `categories.index` | `CategoryController@index` | `Categories/Index` |
+| GET | `/about` | `about` | `AboutController` | `About` |
+| GET | `/articles` | `articles.index` | `ArticleController@index` | `Articles/Index` |
+| GET | `/articles/{article}` | `articles.show` | `ArticleController@show` | `Articles/Show` |
+
+The static `/catalog` route must be declared before `/catalog/{product:slug}` and `/categories` before any dynamic segment to avoid binding ambiguity.
+
+### 15.2 Home Page Data Contract (`Home.vue`)
+
+`HomeController` returns:
+
+- `categoryRows`: ordered array of `{ id, name (localized string), slug, view_all_url, products: ProductCard[] }`. Each row loads up to `HOME_ROW_LIMIT = 12` active products attached to that category, newest first. Empty categories are omitted.
+- `articles`: latest `HOME_ARTICLES_LIMIT = 3` published articles as `{ id, title (localized), image, url }`.
+
+`ProductCard` shape (shared presenter `App\Support\Catalog\ProductCardPresenter`):
+
+- `id`, `slug`, `title` (localized string), `description` (localized string), `image` (url|null), `brand` (string|null, derived from title segment before `—`), `notes` (`{top,heart,base}` localized chips), `price_10ml` (decimal string `oil_price_per_ml * 10`), `starting_price` (cheapest available variant unit price, decimal string|null).
+
+UI:
+
+- Each category renders a horizontal, touch/scroll friendly product row (CSS scroll-snap, hidden scrollbar). Row header: localized category title on the left, a "View All" (Перейти ко всем) pill linking to `/catalog?category={slug}` on the right.
+- Below the rows, a journal grid shows the latest articles; each card displays only the cover image and title and links to `/articles/{id}`.
+
+### 15.3 Catalog Filtering & Sorting (`Catalog\ProductController@index`)
+
+Accepted query parameters:
+
+- `category`: category slug. Resolved to id; constrains results to that category and switches the hero into the compact "Category: {name}" band.
+- `brand`: brand display string. Matched against the localized title segment before `—` (consistent with seed data and `SearchController` brand derivation).
+- `notes[]`: array of note slugs. Product must have every selected note (`whereHas` per slug).
+- `price_min`, `price_max`: integer/decimal bounds applied to the 10ml price (`oil_price_per_ml * 10`). Internally converted to `oil_price_per_ml` bounds (`/10`).
+- `sort`: one of `popularity`, `latest`, `price_asc`, `price_desc`.
+- `page`: pagination cursor (`CATALOG_PER_PAGE = 12`).
+
+Sorting semantics:
+
+- `popularity`: `withCount('orderItems')` ordered descending, then newest.
+- `latest` (default): `created_at` descending (`latest()`).
+- `price_asc` / `price_desc`: order by `oil_price_per_ml` (monotonic with the 10ml price).
+
+Response props:
+
+- `products`: Laravel paginator transformed to `ProductCard[]`, with `withQueryString()`.
+- `categories`: all categories (`{ id, name, slug, image }`) for hero buttons and the filter drawer.
+- `filters`: available facet data — `brands` (distinct derived brands), `notes` (`{ slug, name }` localized, grouped/unique), `priceBounds` (`{ min, max }` of the 10ml price across active products).
+- `activeFilters`: echo of the normalized applied filters so the Vue UI can hydrate controls and show the compact category band.
+
+Backend rules:
+
+- Only active products are queried (`scopeActive`).
+- All filters are optional and composable; unknown values are ignored, never error.
+- Endpoints must remain safe for crawlers and direct links (state lives in the query string).
+
+### 15.4 Categories Grid (`Categories/Index.vue`)
+
+`CategoryController@index` returns `categories`: ordered array of `{ id, name (localized), slug, image (url|null), products_count }`. Each item is a large clean cover card linking to `/catalog?category={slug}`.
+
+### 15.5 Journal (`Articles/Index.vue`, `Articles/Show.vue`)
+
+- `ArticleController@index`: `articles` ordered newest-first as `{ id, title (localized), excerpt (localized, truncated content), image (url|null), created_at (formatted), url }`. Feed layout: image on one side; title, date, excerpt, and a "Read More" button on the other.
+- `ArticleController@show`: `article` as `{ id, title (localized), content (localized), image (url|null), created_at (formatted) }`. Renders full editorial typography. Unpublished articles return 404.
+
+### 15.6 About (`About.vue`)
+
+`AboutController` renders a static, typography-led brand-story page. Copy lives in the page (localized via the existing JSON translation pipeline) and conveys craft, devotion, and purity with a warm, respectful note on the attar tradition (the historical value of pure oils, spiritual cleanliness, and beautiful scent).
+
+### 15.7 Navigation
+
+Primary header navigation (`AppLayout.vue`) is: `[Home] [Catalog] [About Us] [Articles]`, linking to `/`, `/catalog`, `/about`, `/articles`. The cart and locale switcher remain on the right.
+
+### 15.8 Filament Resources
+
+Add to the existing `Catalog` navigation group:
+
+- `CategoryResource`: translatable `name`, unique `slug`, `image` `FileUpload`, `sort_order`, and a `ProductsRelationManager` (attach/detach existing products). Table shows localized name, slug, products count, sort order.
+- `ArticleResource`: translatable `title` and `content` (textarea), `image` `FileUpload`, `is_published` toggle. Table shows localized title, published state, created date.
+
+Both resources follow the established `TranslatableFields::tabs()` convention for AZ/RU/EN inputs with `az` required.
+
+### 15.9 Design System Constraints
+
+All new pages inherit the strict luxury-minimalist system: milky-white field (`#faf7f0` / `#f2ede3` / `#fffaf2`), graphite ink (`#1f1b16`, `stone-*`), restrained amber accents, clean hairline borders, generous whitespace, soft blurred glass panels, and smooth (300–700ms) transitions. No bright, saturated, or flashing colors. Localized model strings use the `localize()` helper; static UI uses `t()` / `tu()` with keys present in `resources/lang/{az,ru,en}.json`.

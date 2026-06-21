@@ -6,6 +6,7 @@ use App\Enums\DeliveryMethod;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Filament\Resources\OrderResource\RelationManagers;
 use App\Filament\Support\AdminOptions;
+use App\Filament\Support\BulkEditActions;
 use App\Models\Order;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Grid;
@@ -21,16 +22,30 @@ use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 
 class OrderResource extends Resource
 {
     protected static ?string $model = Order::class;
 
-    protected static ?string $navigationGroup = 'Sales';
-
     protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';
 
     protected static ?int $navigationSort = 10;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Sales');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Order');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Orders');
+    }
 
     public static function form(Form $form): Form
     {
@@ -192,7 +207,43 @@ class OrderResource extends Resource
             ->actions([
                 Tables\Actions\EditAction::make(),
             ])
-            ->bulkActions([])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    BulkEditActions::make()
+                        ->form([
+                            BulkEditActions::optionalSelect('status', __('Production status'), AdminOptions::orderStatuses()),
+                            BulkEditActions::optionalSelect('payment_status', __('Payment status'), AdminOptions::paymentStatuses()),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            $hasStatus = filled($data['status'] ?? null);
+                            $hasPaymentStatus = filled($data['payment_status'] ?? null);
+
+                            if (! $hasStatus && ! $hasPaymentStatus) {
+                                BulkEditActions::notifyNoChanges();
+
+                                return;
+                            }
+
+                            foreach ($records as $record) {
+                                $updates = [];
+
+                                if ($hasStatus) {
+                                    $updates['status'] = $data['status'];
+                                }
+
+                                if ($hasPaymentStatus) {
+                                    $updates['payment_status'] = $data['payment_status'];
+                                }
+
+                                if ($updates !== []) {
+                                    $record->update($updates);
+                                }
+                            }
+
+                            BulkEditActions::notifyUpdated($records->count());
+                        }),
+                ]),
+            ])
             ->defaultSort('created_at', 'desc');
     }
 

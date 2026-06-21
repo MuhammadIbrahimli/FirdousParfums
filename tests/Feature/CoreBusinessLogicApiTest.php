@@ -79,10 +79,33 @@ class CoreBusinessLogicApiTest extends TestCase
             ->assertJsonPath('data.0.match_count', 2)
             ->assertJsonPath('data.0.default_image_url', '/storage/products/bright.webp')
             ->assertJsonPath('data.0.bottle_variants.0.id', $variant->id)
-            ->assertJsonPath('data.0.bottle_variants.0.pricing.unit_price', '15.00')
+            ->assertJsonPath('data.0.bottle_variants.0.pricing.unit_price', '10.00')
             ->assertJsonPath('data.1.id', $secondMatch->id)
             ->assertJsonPath('data.1.match_count', 1)
             ->assertJsonMissingPath('data.2');
+    }
+
+    public function test_quiz_endpoint_limits_recommendations_to_top_matches(): void
+    {
+        [$design] = $this->createBottleDesignAndVariant('5.00', 10, 5);
+
+        foreach (range(1, 15) as $index) {
+            $product = $this->createProduct("fresh-{$index}", ['fresh'], '1.00');
+            $this->createDefaultImage($product, $design, "products/fresh-{$index}.webp");
+        }
+
+        $strongMatch = $this->createProduct('fresh-citrus-marine', ['fresh', 'citrus', 'marine'], '1.00');
+        $this->createDefaultImage($strongMatch, $design, 'products/strong.webp');
+
+        $response = $this->postJson('/api/quiz', [
+            'tags' => ['fresh', 'citrus', 'marine', 'musk'],
+        ]);
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $strongMatch->id)
+            ->assertJsonPath('data.0.match_count', 3)
+            ->assertJsonCount(12, 'data');
     }
 
     public function test_checkout_creates_standard_order_with_backend_pricing_and_stock_reduction(): void
@@ -106,14 +129,14 @@ class CoreBusinessLogicApiTest extends TestCase
 
         $response
             ->assertCreated()
-            ->assertJsonPath('data.total_price', '34.00')
-            ->assertJsonPath('data.items.0.price_at_purchase', '17.00')
+            ->assertJsonPath('data.total_price', '25.00')
+            ->assertJsonPath('data.items.0.price_at_purchase', '12.50')
             ->assertJsonPath('data.items.0.configuration_snapshot.type', 'perfume');
 
         $order = Order::query()->firstOrFail();
 
         $this->assertMatchesRegularExpression('/^FIRDOUS-\d{4}-\d{5}$/', $order->order_number);
-        $this->assertSame('34.00', $order->total_price);
+        $this->assertSame('25.00', $order->total_price);
         $this->assertSame(1, $variant->refresh()->stock);
     }
 

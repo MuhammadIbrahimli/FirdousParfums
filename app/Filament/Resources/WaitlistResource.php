@@ -4,24 +4,40 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\WaitlistResource\Pages;
 use App\Filament\Support\AdminOptions;
+use App\Filament\Support\BulkEditActions;
 use App\Filament\Support\TranslatableFields;
 use App\Models\Waitlist;
 use Filament\Forms\Form;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
+use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class WaitlistResource extends Resource
 {
     protected static ?string $model = Waitlist::class;
 
-    protected static ?string $navigationGroup = 'Demand';
-
     protected static ?string $navigationIcon = 'heroicon-o-chart-bar-square';
 
     protected static ?int $navigationSort = 10;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Demand');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Waitlist entry');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Waitlist');
+    }
 
     public static function form(Form $form): Form
     {
@@ -70,7 +86,27 @@ class WaitlistResource extends Resource
             ])
             ->filters([])
             ->actions([])
-            ->bulkActions([])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    BulkEditActions::make()
+                        ->form([
+                            BulkEditActions::optionalSelect('status', __('Status'), AdminOptions::waitlistStatuses()),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            if (! filled($data['status'] ?? null)) {
+                                BulkEditActions::notifyNoChanges();
+
+                                return;
+                            }
+
+                            foreach ($records as $record) {
+                                $record->update(['status' => $data['status']]);
+                            }
+
+                            BulkEditActions::notifyUpdated($records->count());
+                        }),
+                ]),
+            ])
             ->defaultSort('demand_frequency', 'desc');
     }
 
@@ -98,6 +134,11 @@ class WaitlistResource extends Resource
     public static function canEdit($record): bool
     {
         return false;
+    }
+
+    public static function canEditAny(): bool
+    {
+        return true;
     }
 
     public static function canDelete($record): bool

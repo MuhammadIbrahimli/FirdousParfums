@@ -1,10 +1,10 @@
 <script setup>
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, ref } from 'vue';
 import AppLayout from '../Layouts/AppLayout.vue';
+import { useI18n } from '../useI18n';
 
-const page = usePage();
 const currentStepIndex = ref(0);
 const selectedTagsByStep = ref({});
 const results = ref([]);
@@ -12,64 +12,50 @@ const isLoading = ref(false);
 const hasSubmitted = ref(false);
 const errorMessage = ref('');
 
-const translations = computed(() => page.props.i18n?.translations ?? {});
-const currentLocale = computed(() => page.props.i18n?.locale ?? 'az');
-const t = (key) => translations.value[key] ?? key;
+const { t, localize, tu, upper } = useI18n();
 
-const steps = [
+const steps = computed(() => [
     {
-        eyebrow: '01 / Mood',
-        question: 'What vibes do you prefer?',
-        copy: 'Choose the emotional weather you want around you.',
+        eyebrow: tu('01 / Mood'),
+        question: t('What vibes do you prefer?'),
+        copy: t('Choose the emotional weather you want around you.'),
         multiple: true,
         choices: [
-            { label: 'Fresh', description: 'Clean air, citrus peel, cool linen.', tags: ['fresh', 'citrus', 'marine'] },
-            { label: 'Sweet', description: 'Soft fruit, vanilla warmth, gentle gourmand notes.', tags: ['sweet', 'vanilla', 'fruity'] },
-            { label: 'Woody', description: 'Cedar, vetiver, sandalwood, quiet depth.', tags: ['woody', 'cedar', 'vetiver'] },
-            { label: 'Intense', description: 'Amber, smoke, spice, evening confidence.', tags: ['intense', 'amber', 'spicy'] },
+            { label: tu('Fresh'), description: t('Clean air, citrus peel, cool linen.'), tags: ['fresh', 'citrus', 'marine'] },
+            { label: tu('Sweet'), description: t('Soft fruit, vanilla warmth, gentle gourmand notes.'), tags: ['sweet', 'vanilla', 'fruity'] },
+            { label: tu('Woody'), description: t('Cedar, vetiver, sandalwood, quiet depth.'), tags: ['woody', 'cedar', 'vetiver'] },
+            { label: tu('Intense'), description: t('Amber, smoke, spice, evening confidence.'), tags: ['intense', 'amber', 'spicy'] },
         ],
     },
     {
-        eyebrow: '02 / Texture',
-        question: 'How should the scent sit on skin?',
-        copy: 'This tunes projection and softness.',
+        eyebrow: tu('02 / Texture'),
+        question: t('How should the scent sit on skin?'),
+        copy: t('This tunes projection and softness.'),
         multiple: true,
         choices: [
-            { label: 'Transparent', description: 'Airy and close, never heavy.', tags: ['fresh', 'musk'] },
-            { label: 'Creamy', description: 'Polished, soft, gently enveloping.', tags: ['powdery', 'vanilla', 'iris'] },
-            { label: 'Resinous', description: 'Warm amber trails with a slow burn.', tags: ['amber', 'resin', 'intense'] },
-            { label: 'Green', description: 'Leaves, stems, herbs, morning garden.', tags: ['green', 'aromatic', 'fresh'] },
+            { label: tu('Transparent'), description: t('Airy and close, never heavy.'), tags: ['fresh', 'musk'] },
+            { label: tu('Creamy'), description: t('Polished, soft, gently enveloping.'), tags: ['powdery', 'vanilla', 'iris'] },
+            { label: tu('Resinous'), description: t('Warm amber trails with a slow burn.'), tags: ['amber', 'resin', 'intense'] },
+            { label: tu('Green'), description: t('Leaves, stems, herbs, morning garden.'), tags: ['green', 'aromatic', 'fresh'] },
         ],
     },
     {
-        eyebrow: '03 / Moment',
-        question: 'Where will you wear it most?',
-        copy: 'The final answer sends your tags to the recommendation engine.',
+        eyebrow: tu('03 / Moment'),
+        question: t('Where will you wear it most?'),
+        copy: t('The final answer sends your tags to the recommendation engine.'),
         multiple: true,
         choices: [
-            { label: 'Everyday ritual', description: 'Polished enough for every morning.', tags: ['fresh', 'musk', 'citrus'] },
-            { label: 'Date evening', description: 'Magnetic, warm, softly memorable.', tags: ['sweet', 'amber', 'intense'] },
-            { label: 'Work signature', description: 'Elegant restraint and clean structure.', tags: ['woody', 'iris', 'aromatic'] },
-            { label: 'Weekend escape', description: 'Playful fruit, flowers, salt air.', tags: ['fruity', 'floral', 'marine'] },
+            { label: tu('Everyday ritual'), description: t('Polished enough for every morning.'), tags: ['fresh', 'musk', 'citrus'] },
+            { label: tu('Date evening'), description: t('Magnetic, warm, softly memorable.'), tags: ['sweet', 'amber', 'intense'] },
+            { label: tu('Work signature'), description: t('Elegant restraint and clean structure.'), tags: ['woody', 'iris', 'aromatic'] },
+            { label: tu('Weekend escape'), description: t('Playful fruit, flowers, salt air.'), tags: ['fruity', 'floral', 'marine'] },
         ],
     },
-];
+]);
 
-const localize = (value) => {
-    if (value === null || value === undefined) {
-        return '';
-    }
-
-    if (typeof value === 'string') {
-        return value;
-    }
-
-    return value[currentLocale.value] ?? value.az ?? Object.values(value)[0] ?? '';
-};
-
-const currentStep = computed(() => steps[currentStepIndex.value]);
-const isLastStep = computed(() => currentStepIndex.value === steps.length - 1);
-const progress = computed(() => `${((currentStepIndex.value + 1) / steps.length) * 100}%`);
+const currentStep = computed(() => steps.value[currentStepIndex.value]);
+const isLastStep = computed(() => currentStepIndex.value === steps.value.length - 1);
+const progress = computed(() => `${((currentStepIndex.value + 1) / steps.value.length) * 100}%`);
 
 const selectedTags = computed(() => {
     return Object.values(selectedTagsByStep.value)
@@ -130,7 +116,7 @@ const submitQuiz = async () => {
 
         results.value = response.data?.data ?? [];
     } catch {
-        errorMessage.value = 'We could not load matches. Please try again.';
+        errorMessage.value = t('We could not load matches. Please try again.');
         results.value = [];
     } finally {
         isLoading.value = false;
@@ -146,6 +132,8 @@ const resetQuiz = () => {
     errorMessage.value = '';
 };
 
+const tagLabel = (tag) => tu(`Scent tag ${tag}`);
+
 const startingPrice = (product) => {
     const prices = (product.bottle_variants ?? [])
         .map((variant) => Number.parseFloat(variant.pricing?.unit_price ?? '0'))
@@ -157,20 +145,20 @@ const startingPrice = (product) => {
 </script>
 
 <template>
-    <Head title="Find Your Perfect Scent" />
+    <Head :title="t('Find Your Perfect Scent')" />
 
     <AppLayout>
         <section class="mx-auto max-w-7xl px-5 pb-24 pt-10 sm:px-8 lg:px-10">
             <div class="grid gap-8 lg:grid-cols-[0.82fr_1.18fr]">
                 <aside class="rounded-[2.75rem] bg-stone-950 p-7 text-white shadow-[0_34px_110px_rgba(31,27,22,0.22)] sm:p-10 lg:sticky lg:top-28 lg:self-start">
                     <p class="text-xs font-semibold uppercase tracking-[0.34em] text-stone-400">
-                        Find Your Perfect Scent
+                        {{ tu('Find Your Perfect Scent') }}
                     </p>
                     <h1 class="mt-5 text-5xl font-light tracking-[-0.07em] sm:text-6xl">
-                        A quiet quiz for a precise perfume match.
+                        {{ t('A quiet quiz for a precise perfume match.') }}
                     </h1>
                     <p class="mt-6 text-base leading-7 text-stone-300">
-                        Select mood, texture, and moment. The final step asks the API for products whose tags overlap your answers.
+                        {{ t('Select mood, texture, and moment. The final step asks the API for products whose tags overlap your answers.') }}
                     </p>
 
                     <div class="mt-10 rounded-full bg-white/10 p-1">
@@ -183,7 +171,7 @@ const startingPrice = (product) => {
                             :key="tag"
                             class="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-stone-200"
                         >
-                            {{ tag }}
+                            {{ tagLabel(tag) }}
                         </span>
                     </div>
                 </aside>
@@ -234,7 +222,7 @@ const startingPrice = (product) => {
                                         :disabled="currentStepIndex === 0"
                                         @click="goBack"
                                     >
-                                        Back
+                                        {{ tu('Back') }}
                                     </button>
                                     <button
                                         type="button"
@@ -242,7 +230,7 @@ const startingPrice = (product) => {
                                         :disabled="!canContinue || isLoading"
                                         @click="goNext"
                                     >
-                                        {{ isLastStep ? 'Reveal Matches' : 'Next Question' }}
+                                        {{ isLastStep ? tu('Reveal Matches') : tu('Next Question') }}
                                     </button>
                                 </div>
                             </div>
@@ -264,10 +252,10 @@ const startingPrice = (product) => {
                             <div class="flex flex-col justify-between gap-5 rounded-[2.25rem] bg-stone-950 p-7 text-white sm:flex-row sm:items-end">
                                 <div>
                                     <p class="text-xs font-semibold uppercase tracking-[0.32em] text-stone-400">
-                                        Matches for You
+                                        {{ tu('Matches for You') }}
                                     </p>
                                     <h2 class="mt-4 text-4xl font-light tracking-[-0.05em] sm:text-5xl">
-                                        {{ results.length ? 'Ranked by your scent tags.' : 'No matches yet.' }}
+                                        {{ results.length ? t('Ranked by your scent tags.') : t('No matches yet.') }}
                                     </h2>
                                 </div>
                                 <button
@@ -275,7 +263,7 @@ const startingPrice = (product) => {
                                     class="rounded-full border border-white/15 px-6 py-3 text-xs font-semibold uppercase tracking-[0.22em] text-stone-200 transition duration-300 hover:border-white hover:text-white"
                                     @click="resetQuiz"
                                 >
-                                    Retake
+                                    {{ tu('Retake') }}
                                 </button>
                             </div>
 
@@ -301,7 +289,7 @@ const startingPrice = (product) => {
                                             <div class="h-40 w-24 rounded-t-full rounded-b-[2rem] border border-stone-950/10 bg-white/55 shadow-inner" />
                                         </div>
                                         <div class="absolute left-4 top-4 rounded-full bg-stone-950/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white">
-                                            {{ product.match_count }} matches
+                                            {{ product.match_count }} {{ tu('matches') }}
                                         </div>
                                     </div>
 
@@ -315,18 +303,18 @@ const startingPrice = (product) => {
                                                 :key="`${product.id}-${tag}`"
                                                 class="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-stone-600"
                                             >
-                                                {{ tag }}
+                                                {{ tagLabel(tag) }}
                                             </span>
                                         </div>
                                         <div class="mt-5 flex items-center justify-between gap-4">
                                             <p class="text-sm font-semibold text-stone-600">
-                                                {{ startingPrice(product) ? `From ${startingPrice(product)}` : 'Configure for price' }}
+                                                {{ startingPrice(product) ? `${t('From')} ${startingPrice(product)}` : t('Configure for price') }}
                                             </p>
                                             <Link
                                                 :href="`/catalog/${product.slug}`"
                                                 class="text-xs font-semibold uppercase tracking-[0.2em] text-stone-950"
                                             >
-                                                Configure ->
+                                                {{ tu('Configure') }} ->
                                             </Link>
                                         </div>
                                     </div>
@@ -335,7 +323,7 @@ const startingPrice = (product) => {
 
                             <div v-else-if="!errorMessage" class="mt-6 rounded-[2rem] border border-dashed border-stone-950/15 bg-white/55 p-10 text-center">
                                 <p class="text-2xl font-light text-stone-800">
-                                    Try one more combination with broader fresh, woody, or amber tags.
+                                    {{ t('Try one more combination with broader fresh, woody, or amber tags.') }}
                                 </p>
                             </div>
                         </section>

@@ -9,8 +9,8 @@ use App\Models\Note;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Services\Pricing\PerfumePricingService;
+use App\Support\MediaUrl;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,6 +42,7 @@ class ProductShowController extends Controller
             'oil_price_per_ml' => (string) $product->oil_price_per_ml,
             'default_image_url' => $this->imageUrl($product->defaultImage ?? $product->images->first()),
             'product_images' => $this->imageMatrix($product),
+            'gallery' => $this->gallery($product),
             'notes' => $this->notes($product, $locale),
             'bottle_designs' => $this->bottleDesigns($product),
         ];
@@ -53,9 +54,29 @@ class ProductShowController extends Controller
     private function imageMatrix(Product $product): array
     {
         return $product->images
+            ->filter(fn (ProductImage $image): bool => $image->bottle_design_id !== null)
             ->sortByDesc('is_default')
             ->groupBy('bottle_design_id')
             ->map(fn ($images): ?string => $this->imageUrl($images->first()))
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{id: int, url: string|null, bottle_design_id: int|null}>
+     */
+    private function gallery(Product $product): array
+    {
+        return $product->images
+            ->sortBy([
+                ['sort_order', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->map(fn (ProductImage $image): array => [
+                'id' => $image->id,
+                'url' => $this->imageUrl($image),
+                'bottle_design_id' => $image->bottle_design_id,
+            ])
+            ->values()
             ->all();
     }
 
@@ -92,6 +113,7 @@ class ProductShowController extends Controller
     private function bottleDesigns(Product $product): array
     {
         return $product->images
+            ->filter(fn (ProductImage $image): bool => $image->bottle_design_id !== null)
             ->pluck('bottleDesign')
             ->filter(fn ($design): bool => $design instanceof BottleDesign)
             ->unique('id')
@@ -106,7 +128,6 @@ class ProductShowController extends Controller
                         'id' => $variant->id,
                         'bottle_design_id' => $variant->bottle_design_id,
                         'volume_ml' => $variant->volume_ml,
-                        'bottle_price' => (string) $variant->bottle_price,
                         'stock' => $variant->stock,
                         'pricing' => $this->pricingService->calculateBreakdown($product, $variant),
                     ])
@@ -130,16 +151,6 @@ class ProductShowController extends Controller
 
     private function imageUrl(?ProductImage $image): ?string
     {
-        if (! $image) {
-            return null;
-        }
-
-        if (str_starts_with($image->image_path, 'http://')
-            || str_starts_with($image->image_path, 'https://')
-            || str_starts_with($image->image_path, '/')) {
-            return $image->image_path;
-        }
-
-        return Storage::url($image->image_path);
+        return MediaUrl::resolve($image?->image_path);
     }
 }

@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\BottleDesignResource\RelationManagers;
 
+use App\Filament\Support\BulkEditActions;
 use Filament\Forms\Components\Grid;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -10,17 +12,24 @@ use Filament\Tables;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
 
 class VariantsRelationManager extends RelationManager
 {
     protected static string $relationship = 'variants';
 
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Variants');
+    }
+
     public function form(Form $form): Form
     {
         return $form
             ->schema([
-                Grid::make(3)
+                Grid::make(2)
                     ->schema([
                         TextInput::make('volume_ml')
                             ->label(__('Volume (ml)'))
@@ -34,15 +43,6 @@ class VariantsRelationManager extends RelationManager
                                 ignoreRecord: true,
                                 modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('bottle_design_id', $this->getOwnerRecord()->getKey()),
                             ),
-                        TextInput::make('bottle_price')
-                            ->label(__('Bottle price'))
-                            ->required()
-                            ->numeric()
-                            ->prefix('AZN')
-                            ->minValue(0)
-                            ->maxValue(999999.99)
-                            ->step('0.01')
-                            ->rule('decimal:0,2'),
                         TextInput::make('stock')
                             ->label(__('Stock'))
                             ->required()
@@ -51,6 +51,9 @@ class VariantsRelationManager extends RelationManager
                             ->maxValue(1000000)
                             ->default(0),
                     ]),
+                Hidden::make('bottle_price')
+                    ->default('0.00')
+                    ->dehydrated(),
             ]);
     }
 
@@ -62,10 +65,6 @@ class VariantsRelationManager extends RelationManager
                 TextColumn::make('volume_ml')
                     ->label(__('Volume (ml)'))
                     ->suffix(' ml')
-                    ->sortable(),
-                TextColumn::make('bottle_price')
-                    ->label(__('Bottle price'))
-                    ->money('AZN')
                     ->sortable(),
                 TextColumn::make('stock')
                     ->label(__('Stock'))
@@ -83,7 +82,38 @@ class VariantsRelationManager extends RelationManager
                 Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\DeleteBulkAction::make(),
+                Tables\Actions\BulkActionGroup::make([
+                    BulkEditActions::make()
+                        ->form([
+                            ...BulkEditActions::stockAdjustmentSchema(),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            if (! BulkEditActions::hasStockAdjustment($data['stock_mode'] ?? null)) {
+                                BulkEditActions::notifyNoChanges();
+
+                                return;
+                            }
+
+                            foreach ($records as $record) {
+                                $updates = [];
+
+                                if (BulkEditActions::hasStockAdjustment($data['stock_mode'] ?? null)) {
+                                    $updates['stock'] = BulkEditActions::applyStockAdjustment(
+                                        $record->stock,
+                                        $data['stock_mode'],
+                                        isset($data['stock_value']) ? (int) $data['stock_value'] : null,
+                                    );
+                                }
+
+                                if ($updates !== []) {
+                                    $record->update($updates);
+                                }
+                            }
+
+                            BulkEditActions::notifyUpdated($records->count());
+                        }),
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
             ])
             ->defaultSort('volume_ml');
     }

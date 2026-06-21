@@ -2,52 +2,83 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BottleVariant;
-use App\Models\Note;
+use App\Models\Article;
+use App\Models\Category;
 use App\Models\Product;
-use App\Models\ProductImage;
-use App\Services\Pricing\PerfumePricingService;
+use App\Support\Catalog\ProductCardPresenter;
+use App\Support\MediaUrl;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class HomeController extends Controller
 {
-    public function __construct(private readonly PerfumePricingService $pricingService) {}
+    private const HOME_ROW_LIMIT = 12;
 
-    public function __invoke(): Response
+    private const HOME_ARTICLES_LIMIT = 3;
+
+    public function __construct(private readonly ProductCardPresenter $cards) {}
+
+    public function __invoke(Request $request): Response
     {
         $locale = App::currentLocale();
 
         return Inertia::render('Home', [
-            'products' => Product::query()
-                ->active()
-                ->with(['defaultImage', 'images.bottleDesign.variants', 'notes'])
-                ->latest()
-                ->get()
-                ->map(fn (Product $product): array => $this->serializeProduct($product, $locale))
-                ->values(),
+            'categoryRows' => $this->categoryRows($locale),
+            'articles' => $this->latestArticles($locale),
         ]);
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<int, array<string, mixed>>
      */
-    private function serializeProduct(Product $product, string $locale): array
+    private function categoryRows(string $locale): array
     {
-        return [
-            'id' => $product->id,
-            'title' => $this->translation($product, 'title', $locale),
-            'slug' => $product->slug,
-            'description' => $this->translation($product, 'description', $locale),
-            'image' => $this->imageUrl($product->defaultImage ?? $product->images->first()),
-            'notes' => $this->notes($product, $locale),
-            'starting_price' => $this->startingPrice($product),
-        ];
+        return Category::query()
+            ->ordered()
+            ->with(['products' => function ($query): void {
+                $query->active()
+                    ->with(['defaultImage', 'images.bottleDesign.variants', 'notes'])
+                    ->latest()
+                    ->limit(self::HOME_ROW_LIMIT);
+            }])
+            ->get()
+            ->filter(fn (Category $category): bool => $category->products->isNotEmpty())
+            ->map(fn (Category $category): array => [
+                'id' => $category->id,
+                'slug' => $category->slug,
+                'name' => $this->translation($category, 'name', $locale),
+                'view_all_url' => '/catalog?category='.$category->slug,
+                'products' => $category->products
+                    ->map(fn (Product $product): array => $this->cards->present($product, $locale))
+                    ->values()
+                    ->all(),
+            ])
+            ->values()
+            ->all();
     }
 
-    private function translation(Product|Note $model, string $attribute, string $locale): string
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function latestArticles(string $locale): array
+    {
+        return Article::query()
+            ->published()
+            ->latest()
+            ->limit(self::HOME_ARTICLES_LIMIT)
+            ->get()
+            ->map(fn (Article $article): array => [
+                'id' => $article->id,
+                'title' => $this->translation($article, 'title', $locale),
+                'image' => MediaUrl::resolve($article->image),
+                'url' => '/articles/'.$article->id,
+            ])
+            ->all();
+    }
+
+    private function translation(Article|Category $model, string $attribute, string $locale): string
     {
         $value = $model->getTranslation($attribute, $locale);
 
@@ -56,68 +87,5 @@ class HomeController extends Controller
         }
 
         return $model->getTranslation($attribute, 'az');
-    }
-
-    /**
-     * @return array{top: array<int, string>, heart: array<int, string>, base: array<int, string>}
-     */
-    private function notes(Product $product, string $locale): array
-    {
-        $notes = ['top' => [], 'heart' => [], 'base' => []];
-
-        $product->notes
-            ->groupBy(fn (Note $note): string => $note->pivot->type)
-            ->each(function ($group, string $type) use (&$notes, $locale): void {
-                if (! array_key_exists($type, $notes)) {
-                    return;
-                }
-
-                $notes[$type] = $group
-                    ->map(fn (Note $note): string => $this->translation($note, 'name', $locale))
-                    ->unique()
-                    ->values()
-                    ->all();
-            });
-
-        return $notes;
-    }
-
-    private function startingPrice(Product $product): ?string
-    {
-        $variants = $product->images
-            ->pluck('bottleDesign.variants')
-            ->flatten()
-            ->filter(fn ($variant): bool => $variant instanceof BottleVariant)
-            ->unique('id')
-            ->values();
-
-        if ($variants->isEmpty()) {
-            return null;
-        }
-
-        return $variants
-            ->map(fn (BottleVariant $variant): string => $this->pricingService->calculateBreakdown($product, $variant)['unit_price'])
-            ->sortBy(fn (string $price): int => $this->minorUnits($price))
-            ->first();
-    }
-
-    private function imageUrl(?ProductImage $image): ?string
-    {
-        if (! $image) {
-            return null;
-        }
-
-        if (str_starts_with($image->image_path, 'http') || str_starts_with($image->image_path, '/')) {
-            return $image->image_path;
-        }
-
-        return Storage::url($image->image_path);
-    }
-
-    private function minorUnits(string $amount): int
-    {
-        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '0');
-
-        return ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
     }
 }
