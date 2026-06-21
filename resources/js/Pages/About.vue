@@ -46,7 +46,7 @@ const pillars = computed(() => [
                 <p>{{ t('We do not keep finished perfume waiting on a shelf. When you choose a composition, a volume, and a bottle, only then do we begin — weighing the oils, letting them settle, and finishing each piece by hand.') }}</p>
                 <p>{{ t('This is the older way of perfumery, closer to the tradition of attar than to industrial production. For centuries, pure oils have been quietly treasured — carried in small vessels, offered as gifts, and worn close to the body as a mark of refinement and care.') }}</p>
                 <p>{{ t('In that tradition there is also a gentle reverence: the belief that cleanliness of body and spirit is beautiful, and that a pure, alcohol-free oil is a fitting and respectful adornment. We honor this heritage softly, without ceremony, simply by keeping our materials pure and our craft honest.') }}</p>
-                <p>{{ t('All our fragrances are composed from Deluxe oils of the highest quality, produced at the MG International Fragrance Company factory. This is our foundation today — and if the need arises in the future, we may add other trusted manufacturers as well.') }}</p>
+                <p>{{ t('All our fragrances are composed from Deluxe oils of the highest quality, produced at the MG International Fragrance Company factory.') }}</p>
                 <p>{{ t('Every Firdous bottle is meant to be intimate — a scent that belongs to your skin, your moment, and no one else.') }}</p>
             </div>
         </section>
