@@ -20,6 +20,9 @@ const props = defineProps({
 
 const { t, localize, currentLocale, tu, upper } = useI18n();
 
+const heroSrc = '/images/hero.jpg';
+const heroTitleLetters = 'Firdous'.split('');
+
 const searchQuery = ref('');
 const searchResults = ref([]);
 const searchOpen = ref(false);
@@ -153,12 +156,53 @@ onBeforeUnmount(() => {
     <Head :title="t('Firdous Parfums')" />
 
     <AppLayout>
-        <section class="relative mx-auto max-w-7xl px-5 pb-20 pt-12 sm:px-8 lg:px-10 lg:pb-28">
-            <div class="space-y-8">
-                <p class="inline-flex rounded-full border border-stone-950/10 bg-white/60 px-5 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-stone-600 shadow-sm backdrop-blur">
-                    {{ tu('Firdous Parfums') }}
-                </p>
+        <section class="home-hero relative -mt-24 overflow-hidden">
+            <div class="home-hero__frame relative h-[min(62vh,30rem)] sm:h-[min(58vh,32rem)] lg:h-[min(64vh,36rem)]">
+                <img
+                    :src="heroSrc"
+                    alt=""
+                    class="home-hero__image absolute inset-0 h-full w-full object-cover object-[center_58%] sm:object-[center_55%] lg:object-[center_52%]"
+                    fetchpriority="high"
+                >
 
+                <div class="absolute inset-0 bg-gradient-to-b from-stone-950/55 via-stone-950/10 to-stone-950/70" />
+                <div class="absolute inset-0 bg-[radial-gradient(ellipse_80%_70%_at_50%_45%,transparent_0%,rgba(31,27,22,0.55)_100%)]" />
+                <div class="absolute inset-0 bg-[linear-gradient(135deg,rgba(180,140,80,0.12)_0%,transparent_42%,rgba(255,250,242,0.08)_100%)]" />
+                <div class="home-hero__grain pointer-events-none absolute inset-0 opacity-[0.18]" aria-hidden="true" />
+
+                <div class="absolute inset-0 flex flex-col items-center justify-center px-6 pb-8 pt-14 text-center sm:px-10 sm:pb-10">
+                    <div class="home-hero__content max-w-5xl">
+                        <p class="home-hero__eyebrow text-[0.65rem] font-medium uppercase tracking-[0.55em] text-amber-100/75 sm:text-xs sm:tracking-[0.62em]">
+                            {{ tu('Premium perfumery') }}
+                        </p>
+
+                        <p class="home-hero__title mt-5 font-light leading-[0.92] tracking-[-0.045em] text-white sm:mt-6" aria-label="Firdous">
+                            <span
+                                v-for="(letter, index) in heroTitleLetters"
+                                :key="`${letter}-${index}`"
+                                class="home-hero__letter inline-block"
+                                :style="{ animationDelay: `${0.32 + index * 0.07}s` }"
+                            >{{ letter }}</span>
+                        </p>
+
+                        <div class="home-hero__divider mx-auto mt-6 flex items-center justify-center gap-4 sm:mt-7">
+                            <span class="home-hero__divider-line h-px w-10 bg-gradient-to-r from-transparent via-amber-200/55 to-amber-100/80 sm:w-16" />
+                            <span class="home-hero__divider-dot h-1 w-1 rounded-full bg-amber-100/70 ring-4 ring-amber-100/10" />
+                            <span class="home-hero__divider-line h-px w-10 bg-gradient-to-l from-transparent via-amber-200/55 to-amber-100/80 sm:w-16" />
+                        </div>
+
+                        <p class="home-hero__subtitle mt-6 font-light italic tracking-[0.48em] text-amber-50/90 sm:mt-7 sm:tracking-[0.58em]">
+                            parfums
+                        </p>
+                    </div>
+                </div>
+
+                <div class="home-hero__fade pointer-events-none absolute inset-x-0 bottom-0" aria-hidden="true" />
+            </div>
+        </section>
+
+        <section class="relative mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 lg:px-10 lg:pb-28 lg:pt-8">
+            <div class="space-y-8">
                 <h1 class="text-[2rem] font-light leading-[1.12] tracking-[-0.06em] text-stone-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1] xl:text-5xl">
                     {{ t('Firdous Parfums creates custom oil-based haute perfumery, made fresh in Azerbaijan.') }}
                 </h1>
@@ -395,3 +439,179 @@ onBeforeUnmount(() => {
         </section>
     </AppLayout>
 </template>
+
+<style scoped>
+.home-hero__image {
+    animation: home-hero-ken-burns 24s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+.home-hero__grain {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: soft-light;
+}
+
+.home-hero__fade {
+    height: clamp(7rem, 22vh, 11rem);
+    background: linear-gradient(
+        to top,
+        #faf7f0 0%,
+        rgba(250, 247, 240, 0.97) 14%,
+        rgba(250, 247, 240, 0.88) 28%,
+        rgba(250, 247, 240, 0.68) 44%,
+        rgba(250, 247, 240, 0.42) 60%,
+        rgba(250, 247, 240, 0.18) 78%,
+        transparent 100%
+    );
+}
+
+.home-hero__content {
+    animation: home-hero-content-float 9s ease-in-out 2s infinite;
+}
+
+.home-hero__eyebrow {
+    animation: home-hero-reveal 1.35s cubic-bezier(0.22, 1, 0.36, 1) both 0.1s;
+}
+
+.home-hero__title {
+    font-size: clamp(4.75rem, 19vw, 11rem);
+    text-shadow:
+        0 0 90px rgba(255, 232, 190, 0.18),
+        0 2px 4px rgba(31, 27, 22, 0.15),
+        0 16px 48px rgba(0, 0, 0, 0.42);
+}
+
+.home-hero__letter {
+    animation: home-hero-letter 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.home-hero__divider-line {
+    transform-origin: center;
+    animation: home-hero-divider-grow 1.2s cubic-bezier(0.22, 1, 0.36, 1) both 0.82s;
+}
+
+.home-hero__divider-dot {
+    animation: home-hero-dot 1.1s cubic-bezier(0.22, 1, 0.36, 1) both 0.95s;
+}
+
+.home-hero__subtitle {
+    font-size: clamp(1.25rem, 4.2vw, 2.25rem);
+    text-shadow:
+        0 0 40px rgba(255, 236, 200, 0.12),
+        0 6px 28px rgba(0, 0, 0, 0.38);
+    animation: home-hero-subtitle 1.45s cubic-bezier(0.22, 1, 0.36, 1) both 1.05s,
+        home-hero-subtitle-float 7s ease-in-out 2.6s infinite;
+}
+
+@keyframes home-hero-ken-burns {
+    from {
+        transform: scale(1.03);
+    }
+
+    to {
+        transform: scale(1.1);
+    }
+}
+
+@keyframes home-hero-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+        filter: blur(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+    }
+}
+
+@keyframes home-hero-letter {
+    from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.94);
+        filter: blur(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+    }
+}
+
+@keyframes home-hero-divider-grow {
+    from {
+        opacity: 0;
+        transform: scaleX(0.2);
+    }
+
+    to {
+        opacity: 1;
+        transform: scaleX(1);
+    }
+}
+
+@keyframes home-hero-dot {
+    from {
+        opacity: 0;
+        transform: scale(0);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes home-hero-subtitle {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+        filter: blur(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+    }
+}
+
+@keyframes home-hero-content-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes home-hero-subtitle-float {
+    0%,
+    100% {
+        transform: translateY(0);
+        opacity: 0.9;
+    }
+
+    50% {
+        transform: translateY(-3px);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-hero__image,
+    .home-hero__content,
+    .home-hero__eyebrow,
+    .home-hero__letter,
+    .home-hero__divider-line,
+    .home-hero__divider-dot,
+    .home-hero__subtitle {
+        animation: none;
+    }
+}
+</style>
