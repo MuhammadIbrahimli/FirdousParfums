@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
 
     <AppLayout>
         <section class="home-hero relative -mt-24 overflow-hidden">
-            <div class="home-hero__frame relative h-[min(62vh,30rem)] sm:h-[min(58vh,32rem)] lg:h-[min(64vh,36rem)]">
+            <div class="home-hero__frame relative h-[min(82vh,36rem)] sm:h-[min(80vh,38rem)] lg:h-[min(84vh,42rem)]">
                 <img
                     :src="heroSrc"
                     alt=""
@@ -474,7 +474,7 @@ onBeforeUnmount(() => {
 }
 
 .home-hero__title {
-    font-size: clamp(4.75rem, 19vw, 11rem);
+    font-size: clamp(4.25rem, 15vw, 9.5rem);
     text-shadow:
         0 0 90px rgba(255, 232, 190, 0.18),
         0 2px 4px rgba(31, 27, 22, 0.15),

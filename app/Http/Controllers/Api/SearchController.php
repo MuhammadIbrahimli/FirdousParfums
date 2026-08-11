@@ -35,7 +35,7 @@ class SearchController extends Controller
 
         $products = Product::query()
             ->active()
-            ->with(['defaultImage', 'notes'])
+            ->with(['defaultImage', 'images', 'notes'])
             ->where(function (Builder $builder) use ($needle, $normalizedNeedle, $locale): void {
                 $builder
                     ->where("title->{$locale}", 'like', "%{$needle}%")
@@ -72,7 +72,7 @@ class SearchController extends Controller
                 ->unique('slug')
                 ->values()
                 ->all(),
-            'image' => $this->imageUrl($product->defaultImage),
+            'image' => $this->imageUrl($product->defaultImage ?? $product->images->first()),
         ];
     }
 

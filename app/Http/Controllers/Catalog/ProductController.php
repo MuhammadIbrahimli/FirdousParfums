@@ -27,6 +27,11 @@ class ProductController extends Controller
     {
         $locale = App::currentLocale();
         $filters = $this->normalizeFilters($request);
+        $facets = $this->facets($locale, $filters);
+        $filters['notes'] = array_values(array_intersect(
+            $filters['notes'],
+            array_column($facets['notes'], 'slug'),
+        ));
 
         $products = $this->buildQuery($filters)
             ->paginate(self::CATALOG_PER_PAGE, ['*'], 'page', $request->integer('page', 1))
@@ -36,7 +41,7 @@ class ProductController extends Controller
         return Inertia::render('Catalog/Index', [
             'products' => $products,
             'categories' => $this->categories($locale),
-            'filters' => $this->facets($locale),
+            'filters' => $facets,
             'activeFilters' => $this->presentActiveFilters($filters, $locale),
         ]);
     }
@@ -71,15 +76,26 @@ class ProductController extends Controller
      */
     private function buildQuery(array $filters): Builder
     {
-        $query = Product::query()
-            ->active()
+        $query = $this->filteredProductsQuery($filters)
             ->with(['defaultImage', 'images.bottleDesign.variants', 'notes']);
 
-        if ($filters['category'] !== null) {
+        return $this->applySort($query, $filters['sort']);
+    }
+
+    /**
+     * @param  array{category: ?string, brand: ?string, notes: array<int, string>, price_min: ?int, price_max: ?int, sort: string}  $filters
+     * @param  array<int, string>  $exclude
+     * @return Builder<Product>
+     */
+    private function filteredProductsQuery(array $filters, array $exclude = []): Builder
+    {
+        $query = Product::query()->active();
+
+        if ($filters['category'] !== null && ! in_array('category', $exclude, true)) {
             $query->whereHas('categories', fn (Builder $builder): Builder => $builder->where('slug', $filters['category']));
         }
 
-        if ($filters['brand'] !== null) {
+        if ($filters['brand'] !== null && ! in_array('brand', $exclude, true)) {
             $brand = $this->escapeLike($filters['brand']);
             $query->where(function (Builder $builder) use ($brand): void {
                 foreach (['az', 'ru', 'en'] as $locale) {
@@ -89,20 +105,23 @@ class ProductController extends Controller
             });
         }
 
-        foreach ($filters['notes'] as $noteSlug) {
-            $query->whereHas('notes', fn (Builder $builder): Builder => $builder->where('slug', $noteSlug));
+        if (! in_array('notes', $exclude, true)) {
+            foreach ($filters['notes'] as $noteSlug) {
+                $query->whereHas('notes', fn (Builder $builder): Builder => $builder->where('slug', $noteSlug));
+            }
         }
 
-        // 10ml price is oil_price_per_ml * 10; convert bounds back to per-ml.
-        if ($filters['price_min'] !== null) {
-            $query->whereRaw('oil_price_per_ml * 10 >= ?', [$filters['price_min']]);
+        if (! in_array('price', $exclude, true)) {
+            if ($filters['price_min'] !== null) {
+                $query->whereRaw('oil_price_per_ml * 10 >= ?', [$filters['price_min']]);
+            }
+
+            if ($filters['price_max'] !== null) {
+                $query->whereRaw('oil_price_per_ml * 10 <= ?', [$filters['price_max']]);
+            }
         }
 
-        if ($filters['price_max'] !== null) {
-            $query->whereRaw('oil_price_per_ml * 10 <= ?', [$filters['price_max']]);
-        }
-
-        return $this->applySort($query, $filters['sort']);
+        return $query;
     }
 
     /**
@@ -137,9 +156,10 @@ class ProductController extends Controller
     }
 
     /**
+     * @param  array{category: ?string, brand: ?string, notes: array<int, string>, price_min: ?int, price_max: ?int, sort: string}  $filters
      * @return array{brands: array<int, string>, notes: array<int, array{slug: string, name: string}>, priceBounds: array{min: int, max: int}}
      */
-    private function facets(string $locale): array
+    private function facets(string $locale, array $filters): array
     {
         $activeProducts = Product::query()->active()->get(['title', 'oil_price_per_ml']);
 
@@ -152,6 +172,16 @@ class ProductController extends Controller
             ->all();
 
         $notes = Note::query()
+            ->whereHas('products', function (Builder $builder) use ($filters): void {
+                $builder->active();
+
+                if ($filters['category'] !== null) {
+                    $builder->whereHas(
+                        'categories',
+                        fn (Builder $categoryQuery): Builder => $categoryQuery->where('slug', $filters['category']),
+                    );
+                }
+            })
             ->orderBy('slug')
             ->get(['id', 'name', 'slug'])
             ->map(fn (Note $note): array => [
@@ -167,13 +197,19 @@ class ProductController extends Controller
 
         $minPrice = $priceStats?->min_price !== null ? (float) $priceStats->min_price : 0.0;
         $maxPrice = $priceStats?->max_price !== null ? (float) $priceStats->max_price : 0.0;
+        $minBound = (int) floor($minPrice);
+        $maxBound = (int) ceil($maxPrice);
+
+        if ($maxBound <= $minBound && $minBound > 0) {
+            $maxBound = $minBound + 1;
+        }
 
         return [
             'brands' => $brands,
             'notes' => $notes,
             'priceBounds' => [
-                'min' => (int) floor($minPrice),
-                'max' => (int) ceil($maxPrice),
+                'min' => $minBound,
+                'max' => $maxBound,
             ],
         ];
     }
